@@ -6,11 +6,11 @@ Deliver a working Backstage development environment using Node supported by the 
 
 Gate: clean install, application startup, TypeScript check, and appropriate build checks pass. Document actual commands and remaining baseline warnings.
 
-## Phase 2 — Identity and user-owned publishing
+## Phase 2 — Developer identity and central GitHub publishing
 
-Configure a GitHub OAuth App, backend provider, declarative sign-in page, and a verified identity mapping to catalog users. Prove that a logged-in developer can create a repository in their own account using `publish:github` and their temporary OAuth token. Validate requested owner against the authenticated GitHub identity in backend execution, including manually submitted tasks.
+Configure developer sign-in and catalog identity mapping. GitHub OAuth may identify users if selected; the internal sign-in provider remains a decision. Configure one central GitHub owner and its backend-managed integration credentials. Use `publish:github` to create every generated repository in that account. Enforce owner and scaffolder permissions in backend execution, including direct task submissions. Record which developer requested each application.
 
-Gate: two different test users create repositories under their respective accounts. Missing consent or expired credentials produce an actionable error without falling back to a platform token. Tokens do not appear in generated files or logs.
+Gate: authorized developers can create repositories in the same central account. Attempts to choose another owner or create applications without portal authorization are rejected. Missing or expired central credentials fail clearly. Tokens do not appear in generated files or logs.
 
 ## Phase 3 — Monolithic template MVP
 
@@ -20,7 +20,7 @@ Gate: a developer scaffolds the application, sees a successful workflow and depl
 
 ## Phase 4 — Microservice and GitOps template
 
-Publish exactly two repositories using isolated template directories and the same authenticated user authorization. Build the image in the application repository and push it to Docker Hub. Use an explicitly scoped cross-repository credential to update the image tag in the GitOps repository. Bootstrap an ArgoCD Application against that repository and configure private repository/image access where needed.
+Publish exactly two repositories using isolated template directories and the central GitHub integration credentials. Build the image in the application repository and push it to Docker Hub. Use an explicitly scoped cross-repository credential to update the image tag in the GitOps repository. Bootstrap an ArgoCD Application against that repository and configure private repository/image access where needed.
 
 Gate: an application change produces a new image and GitOps commit; ArgoCD automatically deploys it. Backstage displays links to both repositories and the component. Failed publication of the second repository can be retried without silently producing duplicates.
 
@@ -47,10 +47,10 @@ Implement the monolithic path first to prove authentication, publishing, secret 
 Record answers during foundation work; they do not block writing this plan.
 
 - Choose the first application language/framework; a minimal Node.js HTTP service is a proposed default, not a confirmed requirement.
-- Obtain a test GitHub account pair and an OAuth App; identify development and production callback URLs.
+- Choose the central GitHub account and internal developer sign-in provider. If using OAuth for sign-in, identify development and production callback URLs.
 - Select an AWS region, ECR repository strategy, and reachable SSH host with Docker and ECR pull access.
 - Select a Docker Hub namespace, Kubernetes cluster, and ArgoCD instance.
 - Define how deployment credentials enter the scaffolder securely, who may supply them, and how they are rotated.
-- Choose a scoped credential for CI access to the second repository. The short-lived scaffolder OAuth token is not a durable CI credential.
+- Choose a scoped credential for CI access to the second repository. Define CI credentials separately from developer sign-in and centrally managed scaffolder credentials.
 - Decide whether repositories are private, and how ArgoCD and Kubernetes will authenticate to private resources.
 - Decide whether infrastructure is pre-provisioned or a later provisioning feature. The initial plan assumes existing deployment targets.
