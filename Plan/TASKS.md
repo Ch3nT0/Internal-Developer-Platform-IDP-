@@ -1,0 +1,59 @@
+# Implementation task checklist
+
+All tasks are initially open. IDs identify dependencies; completion requires the stated evidence.
+
+## Foundation
+
+- [ ] **F01 — Align package manager with project constraints.** Back up existing package-manager files; remove active Berry configuration and Yarn 4 packageManager selection; pin Yarn Classic 1.22.x; generate a Classic-compatible lockfile. Review the got resolution against actual dependency metadata and use a supported workaround if still needed. **Done:** `yarn --version` reports 1.22.x and a fresh install succeeds without the missing patch error.
+- [ ] **F02 — Verify the application baseline.** Depends on F01. Start frontend/backend and run TypeScript and relevant build checks. Record errors and fix blockers. **Done:** portal opens and catalog/scaffolder routes work using the New Frontend System.
+- [ ] **F03 — Document local setup and deployment prerequisites.** Depends on F01. Provide environment variable names and placeholder values; choose sample application stack; list required GitHub, AWS, SSH, Docker Hub, Kubernetes, and ArgoCD resources. **Done:** setup steps contain no real secrets and a developer can identify every required input.
+
+## GitHub identity and ownership
+
+- [ ] **A01 — Configure GitHub OAuth.** Depends on F02. Verify installed provider/config APIs, register GitHub backend authentication, and configure a declarative sign-in page. **Done:** login/logout and callback handling work; OAuth client secret stays server-side.
+- [ ] **A02 — Resolve catalog identity and ownership.** Depends on A01. Define how GitHub identities map to User entities and service owners. **Done:** two test users map to distinct valid identities; unknown identities fail according to a documented policy.
+- [ ] **A03 — Request and pass user publishing credentials.** Depends on A02. Verify RepoUrlPicker credential request and `publish:github` token schema for installed versions. Obtain only necessary scopes and pass the credential through scaffolder secrets. **Done:** a generated repository belongs to the logged-in developer, without relying on shared integration credentials.
+- [ ] **A04 — Enforce repository owner and credential boundaries.** Depends on A03. Validate authenticated GitHub ownership in backend actions, including task requests that bypass the UI. **Done:** attempts to select another personal owner, missing authorization, and expired tokens fail clearly; no token appears in logs or generated content.
+
+## Shared scaffolder capabilities
+
+- [ ] **S01 — Establish template structure and catalog registration.** Depends on F02 and A03. Add separate monolithic and microservice skeletons under a documented catalog root; define metadata, parameters, ownership, and output links. **Done:** templates are discoverable and descriptors validate; generated applications register with the correct owner.
+- [ ] **S02 — Implement repository secret provisioning.** Depends on A04. Inspect available GitHub action schemas; use a supported provider action or implement a backend action using the GitHub API and required public-key encryption. Handle credentials through secret inputs. **Done:** required Actions secrets exist after scaffolding, values never appear in task logs, and permission failures are actionable.
+- [ ] **S03 — Define retry and partial-failure behavior.** Depends on S01 and S02. Handle existing names, publish failures, secret failures, and catalog registration failures; report resources already created. **Done:** retry behavior is documented and tested; cleanup is explicit and does not delete existing resources automatically.
+
+## Monolithic blueprint
+
+- [ ] **M01 — Build the application skeleton.** Depends on S01. Add source, health endpoint, Dockerfile, local run instructions, and catalog-info.yaml. **Done:** the container builds and the health endpoint responds locally.
+- [ ] **M02 — Create ECR build/publish workflow.** Depends on M01. Trigger on the primary branch, check out code, build an immutable image tag, authenticate to AWS, and push to ECR. **Done:** the image exists in the configured ECR repository and workflow permissions/credential inputs are documented.
+- [ ] **M03 — Implement SSH deployment and recovery.** Depends on M02. Configure SSH host verification, server-side ECR authentication, Docker pull, replacement of the prior container, health checking, and rollback/recovery instructions. **Done:** the new image runs on the target host and a failed deployment can recover to a known image.
+- [ ] **M04 — Wire the complete monolithic template.** Depends on A04, S02, S03, and M03. Publish exactly one repository with `publish:github`, inject required AWS/SSH secrets, register the component, and expose repository/workflow links. **Done:** scaffolding followed by a code push deploys the service using the initiating user’s repository.
+
+## Microservice blueprint
+
+- [ ] **K01 — Create application and GitOps skeletons.** Depends on S01. Isolate contents in separate workspace directories; provide Kubernetes deployment/service manifests and a documented image-tag update strategy. **Done:** each repository contains only its intended files and manifests validate.
+- [ ] **K02 — Publish exactly two user-owned repositories.** Depends on A04, S03, and K01. Use two `publish:github` steps with explicit source paths and user credentials. **Done:** app-repo and gitops-repo exist under the initiating user; partial publication errors report what succeeded.
+- [ ] **K03 — Build and publish images to Docker Hub.** Depends on K01 and S02. Add application CI, immutable tags, and scoped Docker Hub credentials. **Done:** a primary-branch change publishes the expected image/tag.
+- [ ] **K04 — Update GitOps from application CI.** Depends on K02 and K03. Provision a separate scoped cross-repository credential; check out gitops-repo, change only the intended image tag, commit, and push. Handle concurrent updates and branch protections. **Done:** each successful build produces the correct GitOps state without losing other changes; no workflow loop occurs.
+- [ ] **K05 — Configure ArgoCD and cluster access.** Depends on K02. Bootstrap the ArgoCD Application, destination namespace, automated sync policy, Git access, and image pull credentials where required. **Done:** ArgoCD reads the repository and Kubernetes can pull/run the Docker Hub image.
+- [ ] **K06 — Verify the complete GitOps flow.** Depends on K04 and K05. Register the application with ownership and links to both repositories and deployment. **Done:** a code change creates an image, updates GitOps, and reaches a healthy synchronized deployment; reverting a GitOps image change demonstrates rollback.
+
+## Readiness and handover
+
+- [ ] **O01 — Add useful portal visibility.** Depends on M04 and K06. Configure supported declarative plugins/modules for CI links, repository links, and Kubernetes status as needed. **Done:** a developer can identify ownership and find build/deployment status from the component page.
+- [ ] **O02 — Prepare production configuration.** Depends on A04. Configure persistent database, external URLs/TLS, production authentication, and a permission policy replacing the starter allow-all policy for deployment use. **Done:** restart preserves required state and access controls match the intended users.
+- [ ] **O03 — Test end-to-end and failure paths.** Depends on M04, K06, and O02. Cover two users, wrong owner, expired consent, existing repository, secret API failure, build failure, unreachable SSH host, and ArgoCD sync failure. **Done:** evidence records expected behavior and remediation for both blueprints; logs and generated files contain no credentials.
+- [ ] **O04 — Write runbooks and project demonstration.** Depends on O03. Document setup, architecture, credentials, template use, retries, rollback, and known limitations. **Done:** another developer reproduces both journeys from the guide and the demo includes a subsequent code change reaching deployment.
+
+## AI operations assistant — Phase 6
+
+- [ ] **AI01 — Define the MVP and data policy.** Depends on O02 and one working deployed template (M04 or K06). Select one sample application, supported incident types, model/provider, telemetry retention, and permitted data exposure. **Done:** scope specifies on-demand, read-only analysis and approved handling of operational data.
+- [ ] **AI02 — Instrument and collect telemetry.** Depends on AI01. Add structured logs and request/error/latency metrics; collect infrastructure metrics and deployment metadata. Map service/environment labels to catalog entities. **Done:** known requests and errors can be found in logs and metrics for the chosen service and time window.
+- [ ] **AI03 — Build authorized telemetry adapters.** Depends on AI02. Implement backend query tools for bounded logs, metric summaries, and deployment/event history. Enforce identity, entity/environment access, query limits, timeouts, and redaction outside the model. **Done:** unauthorized requests are denied and returned evidence includes source/timestamp/query metadata.
+- [ ] **AI04 — Implement evidence-based analysis.** Depends on AI03. Generate structured findings with observations, hypotheses, supporting evidence, uncertainty, missing data, and recommended checks. Treat logs as untrusted input; give the model only read tools. **Done:** analysis distinguishes likely causes from confirmed facts and cannot run shell commands or change infrastructure.
+- [ ] **AI05 — Add the Backstage operations panel.** Depends on AI04. Register a module through the New Frontend System; provide service/environment/time-window selection and an Analyze action. Display findings, evidence links, loading/error states, and saved analysis access controls. **Done:** the initiating user can analyze an authorized component from the portal without exposing backend credentials.
+- [ ] **AI06 — Evaluate seeded incidents.** Depends on AI05. Test increased errors, increased latency, memory pressure/restarts where applicable, a recent bad deployment, healthy service, missing/stale data, malicious log instructions, and cross-service access attempts. **Done:** record expected versus actual findings, evidence correctness, response time, and model cost; failures and unsupported causes are explicit.
+- [ ] **AI07 — Extend coverage and write the demo.** Depends on AI06, M04, and K06. Cover VM/container and Kubernetes deployments; document adapters, setup, operator workflow, and limitations. **Done:** demonstrate incident → Analyze → cited recommendation → manual remediation → recovery in both supported topologies.
+
+## Completion record
+
+For each completed task, append its ID, changed files or commit, validation command/manual steps, result, and remaining limitations here. Do not mark deployment tasks complete based only on generated YAML.
