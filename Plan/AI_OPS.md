@@ -23,7 +23,7 @@ The AI provider is undecided. Keep model calls and credentials on the backend; s
 - Application metrics: request volume, error rate, and latency distributions.
 - Infrastructure metrics: CPU/memory, container restarts and resource limits where available. CPU alone does not prove a bottleneck.
 - Deployment context: image tag or commit, deployment time, and relevant workflow/ArgoCD status.
-- Kubernetes events and workload state for the microservice path; equivalent container health/status evidence for the VM path.
+- Kubernetes events and workload state for the microservice path; equivalent container health/status evidence for the local Docker container path.
 
 Begin collecting before diagnosing: an AI model cannot reconstruct telemetry that was never recorded. Use stable service/environment labels and record UTC timestamps; render the viewer’s local time in the UI.
 
@@ -64,3 +64,12 @@ Include healthy-service, no-data, stale-data, misleading-log, and unauthorized-a
 - Retrieve approved runbooks with source citations.
 - Suggest resource/configuration changes or draft a GitOps change for review.
 - Add explicit operator-approved remediation with a separate policy, audit trail, and rollback design. This is outside the Phase 6 MVP.
+
+## AI inference choices: API or local model
+
+- Hosted model API: backend calls a provider with its API credential. No local GPU is needed, but internet access, provider charges, and approval to send redacted telemetry externally are required. This adds an external service beyond GitHub and Docker Hub.
+- Local inference: self-host a model runtime such as Ollama with a supported local model. It exposes a local API without requiring a paid external AI API. CPU inference is possible; GPU acceleration is optional and useful for latency. Capacity depends on model size, quantization, context, and concurrent requests.
+
+For the strict self-hosted scope, evaluate local inference first. Measure available RAM/CPU/GPU before choosing a model. Limit inference concurrency and resource usage so analysis does not starve Docker applications, K3s, or monitoring. No hardware capacity has been verified yet. Do not train a model from scratch for the MVP.
+
+References: [Ollama CPU/GPU support](https://registry.ollama.com/blog/windows-preview), [K3s runtimes](https://docs.k3s.io/).

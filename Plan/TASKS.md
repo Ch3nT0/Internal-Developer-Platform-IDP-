@@ -4,13 +4,13 @@ All tasks are initially open. IDs identify dependencies; completion requires the
 
 ## Foundation
 
-- [ ] **F01 — Align package manager with project constraints.** Back up existing package-manager files; remove active Berry configuration and Yarn 4 packageManager selection; pin Yarn Classic 1.22.x; generate a Classic-compatible lockfile. Review the got resolution against actual dependency metadata and use a supported workaround if still needed. **Done:** `yarn --version` reports 1.22.x and a fresh install succeeds without the missing patch error.
-- [ ] **F02 — Verify the application baseline.** Depends on F01. Start frontend/backend and run TypeScript and relevant build checks. Record errors and fix blockers. **Done:** portal opens and catalog/scaffolder routes work using the New Frontend System.
-- [ ] **F03 — Document local setup and deployment prerequisites.** Depends on F01. Provide environment variable names and placeholder values; choose sample application stack; list required GitHub, AWS, SSH, Docker Hub, Kubernetes, and ArgoCD resources. **Done:** setup steps contain no real secrets and a developer can identify every required input.
+- [x] **F01 — Align package manager with project constraints.** Back up existing package-manager files; remove active Berry configuration and Yarn 4 packageManager selection; pin Yarn Classic 1.22.x; generate a Classic-compatible lockfile. Review the got resolution against actual dependency metadata and use a supported workaround if still needed. **Done:** `yarn --version` reports 1.22.x and a fresh install succeeds without the missing patch error.
+- [x] **F02 — Verify the application baseline.** Depends on F01. Start frontend/backend and run TypeScript and relevant build checks. Record errors and fix blockers. **Done:** portal opens and catalog/scaffolder routes work using the New Frontend System.
+- [x] **F03 — Document local setup and deployment prerequisites.** Depends on F01. Provide environment variable names and placeholder values; choose sample application stack; list required GitHub, SSH, Docker Hub, local Docker, K3s, and ArgoCD resources. **Done:** setup steps contain no real secrets and a developer can identify every required input.
 
 ## Developer identity and central GitHub publishing
 
-- [ ] **A01 — Configure developer sign-in.** Depends on F02. Choose the internal authentication provider and configure the backend provider and declarative sign-in page. GitHub OAuth is optional for user identity and is separate from publishing credentials. **Done:** login/logout works; unauthorized users cannot create applications; provider secrets stay server-side.
+- [x] **A01 — Configure developer sign-in.** Depends on F02. Choose the internal authentication provider and configure the backend provider and declarative sign-in page. GitHub OAuth is optional for user identity and is separate from publishing credentials. **Done:** login/logout works; unauthorized users cannot create applications; provider secrets stay server-side.
 - [ ] **A02 — Resolve catalog identity and ownership.** Depends on A01. Map authenticated developers to User entities and service owner teams; record the requesting user. **Done:** an authorized user maps to a valid catalog identity and audit record; unknown identities follow a documented policy.
 - [ ] **A03 — Configure central publishing credentials.** Depends on A02. Set one central GitHub owner and backend-managed integration credentials with permissions needed to create repositories, publish workflow files, and provision Actions secrets. Verify installed integration/action schemas; store credentials in environment variables or a secret store. **Done:** `publish:github` creates a repository in the central account without developer-supplied publishing credentials.
 - [ ] **A04 — Enforce central owner and credential boundaries.** Depends on A03. Validate the fixed owner and portal authorization in backend execution, including task requests that bypass the UI. **Done:** alternative owners and unauthorized callers are rejected; missing/expired central credentials fail clearly; no credential appears in frontend, logs, or generated content.
@@ -24,9 +24,9 @@ All tasks are initially open. IDs identify dependencies; completion requires the
 ## Monolithic blueprint
 
 - [ ] **M01 — Build the application skeleton.** Depends on S01. Add source, health endpoint, Dockerfile, local run instructions, and catalog-info.yaml. **Done:** the container builds and the health endpoint responds locally.
-- [ ] **M02 — Create ECR build/publish workflow.** Depends on M01. Trigger on the primary branch, check out code, build an immutable image tag, authenticate to AWS, and push to ECR. **Done:** the image exists in the configured ECR repository and workflow permissions/credential inputs are documented.
-- [ ] **M03 — Implement SSH deployment and recovery.** Depends on M02. Configure SSH host verification, server-side ECR authentication, Docker pull, replacement of the prior container, health checking, and rollback/recovery instructions. **Done:** the new image runs on the target host and a failed deployment can recover to a known image.
-- [ ] **M04 — Wire the complete monolithic template.** Depends on A04, S02, S03, and M03. Publish exactly one repository with `publish:github`, inject required AWS/SSH secrets, register the component, and expose repository/workflow links. **Done:** scaffolding followed by a code push deploys the service using a repository in the central GitHub account.
+- [ ] **M02 — Create Docker Hub build/publish workflow.** Depends on M01. Trigger on the primary branch, check out code, build an immutable image tag, authenticate to Docker Hub with a scoped token, and push the image. **Done:** the image exists in the configured Docker Hub repository and workflow permissions/credential inputs are documented.
+- [ ] **M03 — Implement SSH deployment and recovery.** Depends on M02. Configure SSH host verification, server-side Docker Hub authentication for private images, Docker pull, replacement of the prior container, health checking, and rollback/recovery instructions. **Done:** the new image runs on the target host and a failed deployment can recover to a known image.
+- [ ] **M04 — Wire the complete monolithic template.** Depends on A04, S02, S03, and M03. Publish exactly one repository with `publish:github`, inject required Docker Hub/SSH secrets, register the component, and expose repository/workflow links. **Done:** scaffolding followed by a code push deploys the service using a repository in the central GitHub account.
 
 ## Microservice blueprint
 
@@ -34,7 +34,7 @@ All tasks are initially open. IDs identify dependencies; completion requires the
 - [ ] **K02 — Publish exactly two centrally owned repositories.** Depends on A04, S03, and K01. Use two `publish:github` steps with explicit source paths and central integration credentials. **Done:** app-repo and gitops-repo exist under the configured central account; partial publication errors report what succeeded.
 - [ ] **K03 — Build and publish images to Docker Hub.** Depends on K01 and S02. Add application CI, immutable tags, and scoped Docker Hub credentials. **Done:** a primary-branch change publishes the expected image/tag.
 - [ ] **K04 — Update GitOps from application CI.** Depends on K02 and K03. Provision a separate scoped cross-repository credential; check out gitops-repo, change only the intended image tag, commit, and push. Handle concurrent updates and branch protections. **Done:** each successful build produces the correct GitOps state without losing other changes; no workflow loop occurs.
-- [ ] **K05 — Configure ArgoCD and cluster access.** Depends on K02. Bootstrap the ArgoCD Application, destination namespace, automated sync policy, Git access, and image pull credentials where required. **Done:** ArgoCD reads the repository and Kubernetes can pull/run the Docker Hub image.
+- [ ] **K05 — Install K3s and configure ArgoCD.** Depends on K02. Install K3s on this server, verify node readiness, configure ingress/storage and resource allocation alongside Docker workloads, then bootstrap the ArgoCD Application, destination namespace, automated sync policy, Git access, and image pull credentials where required. **Done:** K3s is healthy, ArgoCD reads the repository, and workloads can pull/run the Docker Hub image without conflicting with the monolithic deployment.
 - [ ] **K06 — Verify the complete GitOps flow.** Depends on K04 and K05. Register the application with ownership and links to both repositories and deployment. **Done:** a code change creates an image, updates GitOps, and reaches a healthy synchronized deployment; reverting a GitOps image change demonstrates rollback.
 
 ## Readiness and handover
@@ -52,8 +52,33 @@ All tasks are initially open. IDs identify dependencies; completion requires the
 - [ ] **AI04 — Implement evidence-based analysis.** Depends on AI03. Generate structured findings with observations, hypotheses, supporting evidence, uncertainty, missing data, and recommended checks. Treat logs as untrusted input; give the model only read tools. **Done:** analysis distinguishes likely causes from confirmed facts and cannot run shell commands or change infrastructure.
 - [ ] **AI05 — Add the Backstage operations panel.** Depends on AI04. Register a module through the New Frontend System; provide service/environment/time-window selection and an Analyze action. Display findings, evidence links, loading/error states, and saved analysis access controls. **Done:** the initiating user can analyze an authorized component from the portal without exposing backend credentials.
 - [ ] **AI06 — Evaluate seeded incidents.** Depends on AI05. Test increased errors, increased latency, memory pressure/restarts where applicable, a recent bad deployment, healthy service, missing/stale data, malicious log instructions, and cross-service access attempts. **Done:** record expected versus actual findings, evidence correctness, response time, and model cost; failures and unsupported causes are explicit.
-- [ ] **AI07 — Extend coverage and write the demo.** Depends on AI06, M04, and K06. Cover VM/container and Kubernetes deployments; document adapters, setup, operator workflow, and limitations. **Done:** demonstrate incident → Analyze → cited recommendation → manual remediation → recovery in both supported topologies.
+- [ ] **AI07 — Extend coverage and write the demo.** Depends on AI06, M04, and K06. Cover local Docker container and K3s deployments; document adapters, setup, operator workflow, and limitations. **Done:** demonstrate incident → Analyze → cited recommendation → manual remediation → recovery in both supported topologies.
 
 ## Completion record
 
 For each completed task, append its ID, changed files or commit, validation command/manual steps, result, and remaining limitations here. Do not mark deployment tasks complete based only on generated YAML.
+
+
+### Foundation — 2026-10-12
+
+Work was split between two teammates and independently reviewed by the primary agent.
+Detailed baseline commands, results, initial failures, and warnings are recorded in
+[FOUNDATION_BASELINE.md](FOUNDATION_BASELINE.md). Setup and required inputs are in
+[LOCAL_SETUP.md](LOCAL_SETUP.md).
+
+| ID | Changed files | Validation and result | Remaining limitations |
+| --- | --- | --- | --- |
+| F01 | `Platform/backstage/package.json`, Classic `yarn.lock`; removed active `.yarnrc.yml` and `.yarn/releases/yarn-4.13.0.cjs` | Original package-manager files backed up under `/root/DoAn/.foundation-backups/backstage-pre-classic-20261012/`. `yarn --version` → `1.22.22`; fresh `yarn install --network-timeout 300000` with no prior `node_modules` or lockfile passed (558.30s), with no missing-patch error. Published dependency metadata was checked; targeted `**/@yarnpkg/core/got` selects `11.8.6` while keeping Core `4.9.2`. Primary-agent `yarn install --frozen-lockfile` passed (1.69s), preserved the lockfile checksum, and Classic parser/installed Got checks passed. | Backup is local, outside Git. Original patch selector remains as metadata in the Classic lockfile but resolves to the real Got tarball. Upstream dependency/peer warnings remain. |
+| F02 | `Platform/backstage/playwright.config.ts`, `packages/app/e2e-tests/app.test.ts`; validation report | `yarn tsc` passed (11.17s); `yarn build:all` passed for frontend/backend (29.55s); app unit test passed (1 test). Primary-agent `yarn lint:all` passed; scoped Prettier check passed. `env -u GITHUB_TOKEN yarn start` started frontend/backend; frontend HTTP 200 and both `/.backstage/health/v1/readiness` and `/.backstage/health/v1/liveness` returned HTTP 200 with JSON `status: ok`. Chromium E2E passed for guest login, catalog data, entity detail, template discovery, and wizard through Repository Location. Primary agent independently reran `CI=true PLAYWRIGHT_URL=http://localhost:3000 yarn test:e2e --project=app --reporter=list --retries=0`: 1 passed (14.0s). | GitHub publication, production auth, Docker/TechDocs generation, and deployments were not exercised. Empty-string `GITHUB_TOKEN` is invalid; unset it for local browsing. Existing sidebar overlap on the legacy entity page and nonblocking plugin warnings are recorded in the report. |
+| F03 | `Plan/LOCAL_SETUP.md`, `Plan/README.md`, `Platform/backstage/README.md`, `.env.example` | Selected sample Node.js 22 HTTP service with `/health`, JSON logs, and port 8080 for later blueprint work. Documented Yarn bootstrap, local start, browser checks, and GitHub/SSH/Docker Hub/Docker/K3s/ArgoCD inputs. Primary-agent checks passed: local Markdown links, shell syntax/source of `.env.example`, 38 unique placeholder names, coverage of every active YAML environment substitution, and `git diff --check`. | Real owner/provider/account values, credentials, infrastructure, and deployed blueprints remain inputs for later tasks. Planned variables are explicitly distinguished from currently wired config. |
+
+### A01 validation — 2026-10-12
+
+Keycloak OIDC is running in Compose with a declarative sign-in module, catalog email
+resolver, server-side client/session secrets, and guest provider removed. Both
+browser tests passed (20.4s): login, catalog/template journey, logout, and rejection
+of an unmapped realm user. Anonymous task creation returned 401; a valid legacy
+guest token returned 403. Four task-creation policy tests and TypeScript passed.
+See [Keycloak login](../Platform/KEYCLOAK_LOGIN.md) and
+[runtime validation](../Platform/VALIDATION.md). A02 ownership/audit and the full
+O02 authorization policy remain separate work.

@@ -14,13 +14,13 @@ Gate: authorized developers can create repositories in the same central account.
 
 ## Phase 3 — Monolithic template MVP
 
-Create one small application template with a Dockerfile, health endpoint, catalog descriptor, and GitHub Actions workflow. Publish exactly one repository. Automate GitHub Actions secret provisioning using supported provider actions or a custom backend action if necessary. Build and publish to ECR, then deploy over SSH to the configured host.
+Create one small application template with a Dockerfile, health endpoint, catalog descriptor, and GitHub Actions workflow. Publish exactly one repository. Automate GitHub Actions secret provisioning using supported provider actions or a custom backend action if necessary. Build and publish to Docker Hub, then deploy over SSH to this existing server using Docker containers.
 
 Gate: a developer scaffolds the application, sees a successful workflow and deployment, then pushes another change and observes the updated service. A failed health check has a documented recovery path.
 
-## Phase 4 — Microservice and GitOps template
+## Phase 4 — Microservice on K3s and GitOps template
 
-Publish exactly two repositories using isolated template directories and the central GitHub integration credentials. Build the image in the application repository and push it to Docker Hub. Use an explicitly scoped cross-repository credential to update the image tag in the GitOps repository. Bootstrap an ArgoCD Application against that repository and configure private repository/image access where needed.
+Publish exactly two repositories using isolated template directories and the central GitHub integration credentials. Build the image in the application repository and push it to Docker Hub. Use an explicitly scoped cross-repository credential to update the image tag in the GitOps repository. Install K3s and ArgoCD on this server, plan resource/port allocation alongside Docker containers, and bootstrap an ArgoCD Application against that repository and configure private repository/image access where needed.
 
 Gate: an application change produces a new image and GitOps commit; ArgoCD automatically deploys it. Backstage displays links to both repositories and the component. Failed publication of the second repository can be retried without silently producing duplicates.
 
@@ -48,8 +48,8 @@ Record answers during foundation work; they do not block writing this plan.
 
 - Choose the first application language/framework; a minimal Node.js HTTP service is a proposed default, not a confirmed requirement.
 - Choose the central GitHub account and internal developer sign-in provider. If using OAuth for sign-in, identify development and production callback URLs.
-- Select an AWS region, ECR repository strategy, and reachable SSH host with Docker and ECR pull access.
-- Select a Docker Hub namespace, Kubernetes cluster, and ArgoCD instance.
+- Configure Docker Hub publishing credentials and SSH access to this existing server; install Docker and configure private-image pull credentials where needed.
+- Select a Docker Hub namespace and install a single-server K3s cluster with ArgoCD on this server. Plan host ports, ingress, storage, and CPU/memory allocation alongside Docker workloads.
 - Define how deployment credentials enter the scaffolder securely, who may supply them, and how they are rotated.
 - Choose a scoped credential for CI access to the second repository. Define CI credentials separately from developer sign-in and centrally managed scaffolder credentials.
 - Decide whether repositories are private, and how ArgoCD and Kubernetes will authenticate to private resources.

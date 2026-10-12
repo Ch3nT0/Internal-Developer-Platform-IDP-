@@ -1,34 +1,36 @@
 # Internal Developer Platform — project plan
 
-Project context: [AI_AGENT_CONTEXT.md](../AI_AGENT_CONTEXT.md).
+Source of truth: [AI_AGENT_CONTEXT.md](../AI_AGENT_CONTEXT.md).
 
-Updated requirement: generated repositories belong to one centrally managed GitHub account. This plan follows the user’s latest decision, which supersedes the personal-account publishing requirement in the context file.
+Generated repositories belong to one centrally managed GitHub account, as defined in the project context.
 
 This folder contains planning documents; creating it does not implement or deploy the platform.
 
 - [ROADMAP.md](ROADMAP.md): implementation order, deliverables, and milestone gates.
 - [TASKS.md](TASKS.md): actionable backlog with dependencies and acceptance criteria.
 - [AI_OPS.md](AI_OPS.md): Phase 6 scope, architecture, and incident demonstration.
+- [LOCAL_SETUP.md](LOCAL_SETUP.md): local development, sample stack, and deployment input inventory.
+- [Platform stack](../Platform/README.md): Compose startup, tool URLs, and credential locations; [runtime validation](../Platform/VALIDATION.md).
 
 ## Target outcome
 
-A developer signs in to Backstage using GitHub, selects a software template, and receives repositories in one centrally managed GitHub account plus a working deployment pipeline.
+A developer signs in to Backstage using the selected internal identity provider, selects a software template, and receives repositories in one centrally managed GitHub account plus a working deployment pipeline.
 
 | Blueprint | Repositories | Image registry | Deployment |
 | --- | --- | --- | --- |
-| Monolithic | Exactly one, including application and workflow | AWS ECR | SSH to VM/VPS/EC2; pull and replace Docker container |
-| Microservice | Exactly two: application and GitOps | Docker Hub | Application CI updates GitOps repository; ArgoCD syncs Kubernetes |
+| Monolithic | Exactly one, including application and workflow | Docker Hub | SSH to this server; pull and replace Docker container |
+| Microservice | Exactly two: application and GitOps | Docker Hub | Application CI updates GitOps repository; ArgoCD syncs K3s on this server |
 
 ## Current baseline
 
-Observed in the repository when this plan was written:
+Foundation status (see task completion evidence in [TASKS.md](TASKS.md)):
 
 - Backstage uses the New Frontend System in `Platform/backstage/packages/app/src/App.tsx`.
 - Scaffolder and its GitHub backend module are registered.
-- Authentication currently registers the guest provider.
+- Authentication uses Keycloak OIDC with catalog identity resolution; guest sign-in is disabled.
 - The example template uses `publish:github`; enforce a fixed central repository owner before production use.
 - GitHub integration currently references a shared `GITHUB_TOKEN`.
-- Root `package.json` still specifies Yarn 4.13.0, conflicting with the required Yarn Classic 1.22.x. The recent got workaround and Yarn 4 lockfile must be reviewed during migration.
+- F01–F03 are complete: Yarn Classic 1.22.22, a fresh-install-verified Classic lockfile, frontend/backend checks, catalog/scaffolder browser verification, and local setup documentation. See [FOUNDATION_BASELINE.md](FOUNDATION_BASELINE.md) for dependency workaround details and remaining limitations.
 - Catalog, Kubernetes, and permissions backend plugins exist, but presence alone does not prove their production configuration is complete.
 
 ## Working rules
