@@ -84,3 +84,15 @@ backend logs. No GitHub repository was published. Full authorization/ownership a
 realm-wide SSO logout are beyond this focused portal authentication change.
 
 Current browser log: `/tmp/doan-keycloak-complete-e2e.log`.
+
+## Public HTTPS portal
+
+On 2026-10-12, https://161.97.177.77 returned HTTP 200 with a trusted
+Let's Encrypt IP certificate. HTTP redirects to HTTPS (308). Caddy listens on
+public 80/443; other tool ports stay loopback. ACME validation succeeded from
+external CA validators. Two browser tests passed against the HTTPS IP (21.3s),
+including login, catalog/template navigation, logout and unmapped-user rejection.
+The persistent Keycloak client callback/web origin now match the public URL.
+Metadata health checks require successful upstream discovery before reporting
+ready, preventing auth initialization before the restarted realm is available.
+Browser log: `/tmp/doan-public-final-e2e.log`.

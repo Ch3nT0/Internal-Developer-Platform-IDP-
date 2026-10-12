@@ -88,3 +88,9 @@ does not depend on running it.
 
 See [VALIDATION.md](VALIDATION.md) for the verified image, service checks, and
 portal browser test on the running Compose stack.
+
+## Public portal
+
+The portal is available at **https://161.97.177.77** through the Caddy HTTPS
+proxy. Keycloak login is required. See [proxy deployment](proxy/README.md).
+The localhost service table above remains valid for private operator access.

@@ -1,6 +1,6 @@
 # Keycloak login for Backstage
 
-Open `http://localhost:7007`, choose **Keycloak**, and sign in with the account
+Open `https://161.97.177.77` (current public deployment), choose **Keycloak**, and sign in with the account
 in the **backstage** realm. The initial username is the value of
 `KEYCLOAK_BACKSTAGE_USER` (default `backstage-admin`); its password is
 `KEYCLOAK_BACKSTAGE_PASSWORD` in the ignored private `Platform/.env`.
@@ -12,8 +12,8 @@ The master-realm Keycloak administration account is a different account.
 - Frontend: New Frontend System module containing an OIDC ApiBlueprint and
   a single Keycloak SignInPageBlueprint; no guest provider.
 - Client: confidential `backstage`, authorization-code flow, callback
-  `http://localhost:7007/api/auth/oidc/handler/frame`.
-- Browser issuer/login URL: `http://localhost:8081/realms/backstage`.
+  `${FRONTEND_URL}/api/auth/oidc/handler/frame`.
+- Browser issuer/login URL: `${KEYCLOAK_URL}/realms/backstage`.
 - Container metadata URL: `http://oidc-metadata:8080/realms/backstage/.well-known/openid-configuration`.
 - Keycloak backchannel resolution is enabled so token, userinfo, and JWKS
   requests use the internal container URL while browser login uses localhost.
@@ -64,7 +64,7 @@ session; browser SSO behavior is recorded in the validation results below.
 
 ```sh
 cd backstage
-CI=true PLAYWRIGHT_URL=http://localhost:7007 yarn test:e2e --project=app --reporter=list --retries=0
+CI=true PLAYWRIGHT_URL=https://161.97.177.77 yarn test:e2e --project=app --reporter=list --retries=0
 ```
 
 The positive test reads `KEYCLOAK_BACKSTAGE_USER/PASSWORD` from private env inputs
