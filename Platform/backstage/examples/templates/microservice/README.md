@@ -1,25 +1,56 @@
 # Microservice software template
 
-The wizard offers Node.js 22, Python 3.12 and Java 21. Each selection renders
-exactly one application source root into `app/`. The shared `gitops/` root
-contains a Kubernetes Deployment, Service and Kustomize entry point. Application
-and GitOps repositories remain separate under the backend-configured central
-GitHub owner.
+K01B renders one application repository with `services/<service>` for each
+selected Node.js 22, Python 3.12 or Java 21 service. The wizard accepts an app
+name, catalog owner/system, environment, Argo CD URL and a nonempty service
+list. The backend validates unique DNS-compatible names and derives the
+namespace, central GitHub owner, shared GitOps repository and Docker Hub image
+names from server-side configuration.
 
-All three samples listen on port 8080 and expose `GET /health`. Their Dockerfiles
-run the sample tests during build. The application root has a structure-check
-workflow; Docker Hub push and GitOps image update are planned for K03/K04 after
-S02 secret provisioning. The GitOps manifest starts with a `:bootstrap` image
-placeholder. K05 must not activate its Argo CD Application until the first CI
-push replaces that image with a real SHA-tagged image.
+The template renders `gitops/apps/<app>/services/<service>` in its task
+workspace, publishes exactly one app repository, then asks the guarded backend
+action to reserve `apps/<app>` in the configured shared GitOps repository. No
+per-app GitOps repository is created. The generated `:bootstrap` images are
+placeholders. K03/K04 must publish and record immutable images before K05
+enables an Argo CD Application.
 
-Run the descriptor and three-runtime render checks from `Platform/backstage`:
+## Retry and partial failure
+
+Run creation and recovery from the same Backstage task so action checkpoints
+remain available. Do not start another scaffold to add a service or work around
+a failed step.
+
+| Last completed step   | Durable state                                                                  | Recovery                                                                     |
+| --------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| None                  | No app repository or shared path was created                                   | Fix authorization/configuration, then retry the task.                        |
+| `publish-app`         | The app repository URL in that step's output exists; the shared path may not   | Fix the reported shared-repository failure, then retry from the failed step. |
+| `reserve-gitops-path` | App repository and owned `apps/<app>` path exist; catalog registration may not | Retry catalog registration using the published repository contents URL.      |
+| `register`            | App repository, shared path and catalog entity exist                           | Creation completed; inspect task outputs for URLs, commit and entity ref.    |
+
+The reservation action verifies the app repository through GitHub and writes an
+ownership marker tied to its immutable repository ID. It also requires the
+catalog-resolved task actor to belong to the selected owner Group. A retry with
+the same repository identity and identical generated files returns
+`already-reserved`. A foreign marker, missing marker or
+changed content is a collision and is rejected without overwriting or deleting
+the existing path. Repository/ref failures report the failed phase and whether
+the remote ref changed. The task outputs show app repository URL, shared GitOps
+repository/path/commit/reservation state and catalog entity when their steps
+complete.
+
+All services listen on port 8080 and expose `GET /health`. Their Dockerfiles
+run tests during build. The app's current workflow checks structure only;
+Docker Hub publication and GitOps image updates remain K03/K04 work.
+
+For local schema checks, from `Platform/backstage` run:
 
 ```sh
 node scripts/validate-microservice-template.mjs
 ```
 
-Set `MICRO_RENDER_OUTPUT=/tmp/microservice-render` to keep rendered workspaces
-for Docker and Kubernetes validation. The wizard still accepts an image
-repository until the K03 backend contract for the fixed Docker Hub account is
-implemented; do not treat this K01 skeleton as end-to-end deployment.
+The installed backend action tests exercise multi-service render contracts.
+Set `GITHUB_CENTRAL_OWNER`, `GITHUB_SHARED_GITOPS_REPOSITORY` and
+`DOCKERHUB_ACCOUNT` in the Platform environment before using the live wizard.
+The shared-path action also requires its backend-only GitHub credential and
+configured repository; these values are never wizard inputs or app-repository
+secrets.

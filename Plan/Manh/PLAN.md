@@ -9,19 +9,21 @@ là việc cần làm, chưa phải xác nhận triển khai thành công. Các 
 [TASKS.md](../TASKS.md) còn mô tả phạm vi hai blueprint; khi làm phần của Mạnh,
 áp dụng phạm vi Microservice theo README của Mạnh.
 
-Thiết kế mở rộng cho lựa chọn Node.js/Python/Java và pipeline tự động từ
-GitHub Actions qua Docker Hub/GitOps tới Argo CD nằm trong
-[kế hoạch runtime CI/CD](MICROSERVICE_RUNTIME_CICD_PLAN.md). Đây là kế hoạch
-K01–K06; template S01 hiện tại chưa có các khả năng đó.
+Thiết kế đích mới là **một app repo cho mỗi app, một GitOps repo chung cho mọi
+app, nhiều service trong một app/namespace**; xem
+[kế hoạch shared GitOps](MICROSERVICE_RUNTIME_CICD_PLAN.md) và [ADR 0004](../../Platform/adr/0004-shared-gitops-multiservice-apps.md).
+S01/K01 đã nghiệm thu dưới mô hình hai repo/một service là baseline lịch sử.
+K01B đã render/validate local và K02 đã ghi shared repo thật; K03–K06, gồm
+image CI và Argo CD sync, chưa nghiệm thu.
 
 ## 1. Thứ tự thực hiện và cách theo dõi
 
 | Thứ tự | Công việc | Điều kiện bắt đầu triển khai đầy đủ | Kết quả cần bàn giao |
 | --- | --- | --- | --- |
 | 1 | S01-MICRO, đầu vào và chuẩn bị hạ tầng | A03 của Thực cho S01; thông tin server cho khảo sát | Template đăng ký được, inventory và phương án phục hồi |
-| 2 | K01: hai skeleton | S01-MICRO | App/GitOps tách biệt, manifests hợp lệ |
+| 2 | K01B: ghép nhiều service vào một app, dùng GitOps repo chung | K01 baseline | App repo đa service, manifests dưới `apps/<app>` |
 | 3 | S03-MICRO | S01-MICRO và S02 của Thực | Retry/recovery contract được kiểm thử |
-| 4 | K02 và K03 | K02 cần A04/S02/S03-MICRO/K01; K03 cần K01/S02 | Hai repository và image trên Docker Hub |
+| 4 | K02 và K03 | K02 repo/path đã đạt; K03 cần K01B/S02 | Một app repo, shared GitOps path và image cho từng service |
 | 5 | K04 và K05 | K04 cần K02/K03; K05 cần K02 và đầu vào hạ tầng | CI cập nhật GitOps, cluster/ArgoCD sẵn sàng |
 | 6 | K06 | K04 và K05 đạt | E2E code → deployment và rollback chạy thật |
 | 7 | O01-MICRO | K06 | Owner, repo, CI, deployment hiện trong portal |
@@ -47,7 +49,7 @@ K01–K06; template S01 hiện tại chưa có các khả năng đó.
   request sửa owner hoặc bỏ qua UI.
 - [ ] Nhận S02 từ Thực: action ID/schema, tên Actions secrets, cách provision,
   permission requirements và mẫu dùng placeholder.
-- [ ] Chốt primary branch, visibility của hai repo/image, quy tắc đặt tên,
+- [ ] Chốt primary branch, visibility của app repo/shared GitOps repo/image, quy tắc đặt tên,
   Docker Hub namespace và image repository.
 - [ ] Chốt cách cấp credential ghi GitOps riêng cho CI và credential đọc repo
   riêng cho ArgoCD; ghi tên secret và scope, không ghi giá trị.
@@ -121,171 +123,132 @@ wizard và file lists đã sinh.
 **Done khi:** hai roots tách biệt đúng mục đích, manifests validate và container
 mẫu chạy được. Lưu file lists, kết quả render/build/health/validation đã che secret.
 
-## 4. S03-MICRO — Retry và partial failure
+### K01B — Mở rộng baseline sang app nhiều service và shared GitOps
 
-**Dependencies:** S01-MICRO và S02 của Thực. **Mở khóa:** K02.
+**Đây là task mới do kiến trúc đổi sau K01; không được suy ra Done từ evidence K01.**
 
-- [ ] S03.1: Liệt kê trạng thái từng bước: chưa có repo, app repo đã có,
-  GitOps repo đã có, cả hai đã có, publish từng repo lỗi.
-- [ ] S03.2: Quy định tên trùng do task trước tạo khác với repo thuộc người
-  khác; trong cả hai trường hợp không tự ghi đè hoặc xóa repo.
-- [ ] S03.3: Khi app repo tạo xong nhưng GitOps repo lỗi, output/error phải
-  nêu URL app repo, bước lỗi, task ID và hướng xử lý tiếp.
-- [ ] S03.4: Xác định retry hợp lệ cho từng trạng thái; chỉ tiếp tục từ
-  resource đã xác minh thuộc đúng task/owner, không tạo duplicate.
-- [ ] S03.5: Xử lý secret provisioning lỗi sau publish: báo repo nào đã tạo,
-  secret nào chưa provision và cách operator chạy lại an toàn; không in giá trị.
-- [ ] S03.6: Xử lý catalog registration lỗi sau publish: báo hai repo và
-  registration state để operator có thể đăng ký lại, tránh entity trùng.
-- [ ] S03.7: Viết recovery instructions cho từng lỗi; test failure matrix
-  bằng fixtures hoặc controlled failures, lưu trạng thái trước/sau retry.
+- [x] Wizard nhận danh sách service không rỗng, mỗi service có tên duy nhất và
+  runtime Node.js/Python/Java; backend chặn input/path không hợp lệ.
+- [x] Render một app repo với `services/<service>/` cho từng lựa chọn, không
+  lẫn source giữa services hoặc tạo thêm app repo.
+- [x] Render các Deployment/Service của app vào `apps/<app>/services/<service>/`
+  của **một shared GitOps repo**, cùng namespace `demo-<app>`.
+- [x] Build/test/health cho ít nhất hai service khác runtime trong một app;
+  validate kustomize/manifests và file lists cho hai app khác nhau.
+- [x] Ghi bootstrap contract để Argo Application chỉ bật sau khi mọi image ban
+  đầu có thật. Lưu [evidence K01B](evidence/K01B.md) và đường dẫn shared repo/path.
 
-**Done khi:** các trạng thái publish/secret/catalog failure được test,
-resource đã tạo hiện rõ trong kết quả, retry không duplicate hoặc mất resource.
+## 4. S03-MICRO — Retry và partial failure với shared GitOps
 
-## 5. K02 — Publish đúng hai repository
+**Dependencies:** K01B và S02 của Thực. **Mở khóa:** K02.
 
-**Dependencies:** A04/S02 của Thực, S03-MICRO và K01; không chờ Thuận.
+- [ ] Liệt kê trạng thái: chưa có app repo/path, app repo đã tạo nhưng path
+  chưa reserve, path đã reserve nhưng secrets/CI/Application chưa xong.
+- [x] Phân biệt app repo hoặc `apps/<app>` đã thuộc task này với collision của
+  app khác; không ghi đè hoặc xóa tài nguyên tự động.
+- [x] Retry idempotent từng bước, báo app repo URL, shared GitOps repo/path,
+  task ID, bước lỗi và hành động operator cần làm.
+- [ ] Xử lý secret provisioning, catalog registration, initial image build và
+  Argo Application lỗi; test failure matrix và ghi trạng thái trước/sau retry.
 
-### Việc cần làm
+**Done khi:** partial failure rõ tài nguyên đã tạo, retry không duplicate hoặc
+mất dữ liệu của app khác; evidence có controlled failures và recovery.
 
-- [ ] K02.1: Chốt tên app/GitOps repo deterministically từ parameter được
-  validate; xử lý tên không hợp lệ và trường hợp hai tên trùng nhau.
-- [ ] K02.2: Áp dụng central owner ở backend theo A04; không lấy owner từ
-  username hoặc input do developer tự thay đổi.
-- [ ] K02.3: Thêm đúng hai bước `publish:github`, mỗi bước chỉ định source path
-  tương ứng và dùng central integration credential.
-- [ ] K02.4: Chốt branch/visibility theo contract; kiểm tra collision trước và
-  xử lý trường hợp repo xuất hiện giữa lúc kiểm tra và publish.
-- [ ] K02.5: Khi thành công, trả URL của cả hai repo và thông tin cần cho catalog.
-- [ ] K02.6: Khi repo thứ hai thất bại, báo repo thứ nhất đã tạo, bước lỗi và
-  hướng recovery theo S03-MICRO; bảo đảm operator tìm được resource đã tồn tại.
-- [ ] K02.7: Áp dụng retry contract của S03-MICRO để không tạo duplicate, ghi đè repo
-  không thuộc task hoặc tự xóa resource; ghi rõ trường hợp cần xử lý thủ công.
-- [ ] K02.8: Kiểm thử success, tên đã tồn tại, repo thứ hai thất bại và retry
-  sau partial failure; đối chiếu resource trước/sau.
+## 5. K02 — Một app repo và path trong GitOps repo chung
 
-**Done khi:** tạo đúng hai repo thuộc central owner, source contents đúng và
-partial failure báo đủ resource đã tạo. Lưu task IDs, repo URLs, file lists,
-kết quả failure/retry và bằng chứng không duplicate.
+**Dependencies đã dùng:** K01B và phần backend owner enforcement của A04.
+S02 và phần S03 liên quan secret/CI/Argo còn mở trước K03–K06; không nằm trong
+nghiệm thu repo/path của K02.
 
-## 6. K03 — Docker Hub image CI
+- [x] Backend cố định central GitHub owner và shared GitOps repo; wizard/task
+  không chọn repo/path tùy ý. Chốt tên `<app>` và `apps/<app>` deterministically.
+- [x] Tạo đúng **một** app repo private dưới central owner; không gọi
+  `publish:github` cho một GitOps repo mới mỗi app.
+- [x] Reserve/ghi chỉ `apps/<app>` trong GitOps repo chung bằng central updater;
+  kiểm tra path collision và quyền thay đổi ngoài app path.
+- [x] Trả app repo URL, shared GitOps repo URL/path, catalog owner và trạng thái
+  từng bước. Test app repo tồn tại, path trùng, ghi path lỗi và retry.
 
-**Dependencies:** K01, S02 của Thực.
+**Done:** app mới có một repo code, một path riêng trong repo GitOps chung,
+không ảnh hưởng app khác. Xem [evidence K02](evidence/K02.md) gồm task ID, repo
+URL, GitOps commit/path và failure/retry state.
 
-### Việc cần làm
+## 6. K03 — Docker Hub image CI cho từng service
 
-- [ ] K03.1: Cấu hình workflow chạy build/test/push khi primary branch thay đổi;
-  kiểm tra điều kiện trigger để tránh push image từ nhánh không được phép.
-  Với scaffold mới, cấp Actions secrets trước khi bật/dispatch workflow đầu tiên.
-- [ ] K03.2: Build/test trước khi push; bảo đảm build lỗi thì không chạy bước
-  cập nhật deployment.
-- [ ] K03.3: Dùng secret names và cơ chế provision từ S02; giảm workflow
-  permissions và Docker Hub token scope tới quyền cần thiết.
-- [ ] K03.4: Push image vào đúng namespace/repository, tag bằng source SHA;
-  lấy digest thực tế sau push và xuất cho K04. Image theo
-  `<DOCKERHUB_CENTRAL_NAMESPACE>/<app-name>:<source SHA>`; backend cố định
-  namespace chung, mỗi app có repository riêng.
-- [ ] K03.5: Tránh in credential, shell tracing hoặc debug output chứa secret.
-- [ ] K03.6: Test credential hợp lệ, credential sai và build failure;
-  kiểm tra image/tag/digest tồn tại và log đã redaction.
+**Dependencies:** K01B và S02 của Thực.
 
-**Done khi:** thay đổi primary branch tạo đúng image/tag trên Docker Hub.
-Bằng chứng gồm workflow URL, source SHA, tag/digest và kết quả các failure cases.
+- [ ] Cấp Actions secrets sau khi app repo tồn tại và trước khi bật CI đầu tiên;
+  workflow tự chạy khi push `main`, `workflow_dispatch` cho bootstrap.
+- [ ] Test/build từng service thay đổi; lần đầu build mọi service. Build/test
+  lỗi không push image hoặc đề nghị update GitOps cho service lỗi.
+- [ ] Push từng image dưới Docker Hub account chung theo
+  `<account>/<app>-<service>:<source SHA>`, ghi digest thực; không dùng `latest`.
+- [ ] Giới hạn workflow permissions, token Docker Hub scope, concurrency; test
+  credential sai, service build lỗi và kiểm tra log không lộ secret.
 
-## 7. K04 — Cross-repository GitOps update
+**Done khi:** push `main` sinh image/tag/digest đúng cho từng service; evidence
+có workflow run, source SHA và Docker Hub results.
 
-**Dependencies:** K02, K03.
+## 7. K04 — Cập nhật repo GitOps chung theo đúng app/service
 
-### Việc cần làm
+**Dependencies:** K02 và K03.
 
-- [ ] K04.1: Provision credential riêng chỉ cho GitOps repo theo contract với
-  Thực; không dùng central publish token hoặc developer token.
-- [ ] K04.2: Đối chiếu branch protection để chốt cách đưa thay đổi lên branch
-  được ArgoCD theo dõi; nếu bắt buộc PR, kiểm thử cả đường merge theo policy.
-- [ ] K04.3: Sau build/push thành công, checkout GitOps revision mới nhất và
-  sửa duy nhất image field đã chốt ở K01 bằng output của K03.
-- [ ] K04.4: Kiểm tra diff trước commit; chặn nếu đổi file/field ngoài phạm vi.
-  Commit message ghi source SHA để truy ngược app build.
-- [ ] K04.5: Xử lý push conflict bằng số lần retry/rebase hữu hạn; khi retry,
-  đọc trạng thái mới nhất và áp dụng lại thay đổi có kiểm tra, không force-push.
-- [ ] K04.6: Chốt cách xử lý build hoàn thành đảo thứ tự để image của commit cũ
-  không vô tình ghi đè deployment mới; ghi hành vi trong runbook.
-- [ ] K04.7: Giới hạn triggers để GitOps commit không gây workflow loop;
-  skip/no-op khi desired image đã đúng.
-- [ ] K04.8: Test hai update gần nhau cùng một thay đổi cấu hình ngoài image;
-  bảo đảm thay đổi cấu hình được giữ và image cuối đúng policy đã chốt.
-- [ ] K04.9: Test credential hết quyền và retry vượt giới hạn; lỗi phải chỉ rõ
-  bước thất bại, revision/image liên quan và cách operator xử lý.
+- [ ] Central updater giữ GitOps write credential ở backend; app workflow
+  không nhận token có thể sửa toàn bộ shared repo.
+- [ ] Xác thực GitHub Actions OIDC: issuer/signature/audience, repository ID,
+  `main` ref và run/source SHA; map repo ID → app → service được phép.
+- [ ] Chỉ đổi image field trong
+  `apps/<app>/services/<service>/deployment.yaml`; chặn path traversal,
+  diff ngoài phạm vi và image không thuộc Docker Hub account chung.
+- [ ] Đối chiếu branch protection; tạo commit/PR theo policy, retry bounded
+  trên HEAD mới nhất, không force-push hoặc làm mất cấu hình của app khác.
+- [ ] Chặn run cũ ghi đè image mới; test hai service/app update gần nhau,
+  credential hết quyền, conflict và rollback một service.
 
-**Done khi:** build thành công cập nhật đúng GitOps state, không mất thay đổi
-khác và không có workflow loop. Lưu diff, commit/revision, logs retry và kết quả test.
+**Done khi:** image của đúng service đổi trong shared repo; file khác giữ nguyên,
+CI không có token ghi repo chung và không có workflow loop.
 
-## 8. K05 — K3s và ArgoCD
+## 8. K05 — Dùng K3s và Argo CD hiện có
 
-**Dependencies:** K02 và đầu vào hạ tầng tại mục 2.
+**Dependencies:** K02, K03/K04 bootstrap image và đầu vào hạ tầng.
 
-### Việc cần làm
+- [ ] Xác minh K3s node, Argo CD pods, network/ports/storage/resources hiện có;
+  không cài lại cluster/Argo CD.
+- [ ] Tạo namespace `demo-<app>`, quota/resource policy; cấp imagePullSecret
+  riêng nếu Docker Hub image private.
+- [ ] Cấp **một repo-read credential** cho Argo CD đọc shared GitOps repo;
+  hạn chế AppProject theo repo/path, namespace và resource kinds.
+- [ ] Tạo **một Application cho mỗi app**, trỏ shared repo `main` và
+  `apps/<app>`, destination `demo-<app>`; chỉ tạo sau khi mọi image ban đầu có
+  thật. Bật automated sync/self-heal; prune theo ownership policy.
+- [ ] Kiểm tra sync/health và từng Deployment/Service trong namespace app;
+  đo lại Docker workloads và không làm xung đột public 80/443.
 
-- [ ] K05.1: Chốt phiên bản/cấu hình cài, ports, ingress và storage theo inventory;
-  ghi lệnh cài cùng cách hoàn tác trước khi thao tác server.
-- [ ] K05.2: Cài single-node K3s; kiểm tra node Ready, system pods, DNS,
-  network và storage theo nhu cầu workload.
-- [ ] K05.3: Tạo destination namespace, quota/resource policy; kiểm tra capacity
-  còn lại khi monolithic Docker và K3s chạy cùng lúc.
-- [ ] K05.4: Cài ArgoCD; cấu hình đường quản trị, access và endpoint theo
-  phương án host proxy/ports đã chốt.
-- [ ] K05.5: Cấp read-only repo credential cho ArgoCD khi repo private;
-  cấu hình image pull secret riêng khi image private, đúng namespace workload.
-- [ ] K05.6: Tạo Application trỏ đúng repo/path/revision/destination;
-  chốt automated sync, prune và self-heal theo policy phục hồi. Khi có GitOps
-  commit mới, Argo CD tự sync, không cần CI gọi Argo để deploy.
-- [ ] K05.7: Kiểm tra secret references; không commit plaintext secret hoặc
-  kubeconfig vào GitOps repo, app repo hay tài liệu.
-- [ ] K05.8: Khi có image từ K03, sync lần đầu; kiểm tra rollout, probes,
-  Service/ingress và truy cập health endpoint.
-- [ ] K05.9: Đo lại tình trạng Docker workload, ports và tài nguyên;
-  xác nhận monolithic vẫn healthy, không bị xung đột hoặc thiếu tài nguyên.
-- [ ] K05.10: Hoàn thiện runbook kiểm tra node/pods/events, repo access,
-  image pull, sync errors, backup/restore và uninstall có phạm vi rõ ràng.
+**Done khi:** Argo CD hiện có đọc repo chung, Application app tự sync và mọi
+service healthy. Evidence gồm Application spec/status, revisions, pods/health.
 
-**Done khi:** K3s healthy, ArgoCD đọc được repo, workload pull/run được image
-và không xung đột monolithic. Lưu cấu hình không chứa secret, trạng thái
-node/pods/Application, health response và kết quả đối chiếu Docker.
+## 9. K06 — GitOps end-to-end và rollback nhiều service
 
-## 9. K06 — GitOps end-to-end và rollback
+**Dependencies:** K04 và K05. **Mở khóa:** O01, O03 và AI07.
 
-**Dependencies:** K04, K05. **Mở khóa:** O01-MICRO, O03-MICRO, AI07.
+- [ ] Tạo ít nhất hai app, trong đó một app có hai service khác runtime; xác
+  nhận một app repo mỗi app, một shared GitOps repo và namespace riêng mỗi app.
+- [ ] Push code `main` của một service: trace run → source SHA → Docker Hub
+  digest → GitOps commit/PR → Argo sync → pod image và `/health`.
+- [ ] Rollback riêng image service đó trong GitOps; service còn lại và app
+  khác giữ nguyên revision/health.
+- [ ] Register catalog component/owner và links app repo, shared GitOps path,
+  CI run và Argo Application; lưu timestamps/diff đã che secret.
 
-### Việc cần làm
-
-- [ ] K06.1: Scaffold ứng dụng qua portal với tài khoản được phép; kiểm tra
-  hai repo, secrets provision và component owner đúng contract.
-- [ ] K06.2: Register component với links tới app repo, GitOps repo, workflow
-  và deployment; kiểm tra entity không bị đăng ký trùng từ chính template.
-- [ ] K06.3: Push một thay đổi app có thể quan sát qua response hoặc version;
-  theo dõi build → image → GitOps commit → ArgoCD sync → rollout.
-- [ ] K06.4: Đối chiếu source SHA, image tag/digest, GitOps revision và
-  image thực chạy trong pod; kiểm tra Application Synced/Healthy và app health.
-- [ ] K06.5: Lưu thời điểm các chặng bằng timestamp có timezone thống nhất,
-  kèm task/workflow/Application identifiers để truy vết.
-- [ ] K06.6: Revert GitOps image change về image khỏe đã lưu; kiểm tra sync,
-  rollout, version response và digest/tag sau rollback.
-- [ ] K06.7: Ghi cách tránh CI update mới ghi đè rollback đang kiểm thử;
-  khôi phục luồng bình thường khi kết thúc.
-- [ ] K06.8: Dùng evidence để hoàn thành O01-MICRO/O03-MICRO và bàn giao
-  phần deployment cho Thực làm AI07.
-
-**Done khi:** một code change tới deployment healthy và rollback qua GitOps
-đã chạy thật, quay về đúng phiên bản khỏe. Không thay bằng sửa image trực tiếp
-trong cluster vì thao tác đó không chứng minh luồng rollback GitOps.
+**Done khi:** code push tới deployment khỏe tự động; rollback đúng service và
+không ảnh hưởng service/app khác.
 
 ## 10. O01-MICRO — Hiển thị Microservice trên portal
 
 **Dependency:** K06.
 
 - [ ] O01.1: Kiểm tra component có đúng owner và links đến app repo,
-  GitOps repo, CI run/workflow và ArgoCD/Kubernetes deployment.
+  path trong shared GitOps repo, CI run/workflow và ArgoCD/Kubernetes deployment.
 - [ ] O01.2: Cấu hình phần hiển thị links/status theo plugin/module hiện có;
   đối chiếu URLs với resource thực từ K06, không dùng URL giả trong bản bàn giao.
 - [ ] O01.3: Kiểm thử component bình thường, trạng thái chưa có dữ liệu,
@@ -293,7 +256,7 @@ trong cluster vì thao tác đó không chứng minh luồng rollback GitOps.
 - [ ] O01.4: Kiểm tra URL, tooltip, error message không chứa credential;
   ghi cách tìm build/deployment lỗi từ trang component.
 
-**Done khi:** developer tìm được owner, hai repo, CI và trạng thái deployment
+**Done khi:** developer tìm được owner, app repo, shared GitOps path, CI và trạng thái deployment
 của Microservice từ component page; empty/error/unauthorized states rõ ràng.
 
 ## 11. O03-MICRO — E2E và failure paths Microservice
@@ -321,14 +284,14 @@ của Microservice từ component page; empty/error/unauthorized states rõ ràn
 
 | Case | Kết quả mong đợi | Owner phối hợp |
 | --- | --- | --- |
-| Authorized user | Scaffold hai repo, build, deploy và health thành công | Mạnh |
+| Authorized user | Scaffold một app repo, reserve shared GitOps path, build nhiều service và deploy healthy | Mạnh |
 | Unauthorized user | Backend từ chối, không tạo repo/deployment | Thực |
 | Wrong owner / request bỏ qua UI | Owner khác bị từ chối; không publish ngoài central account | Thực |
 | Expired central credential | Lỗi rõ ràng, không lộ secret; báo resource nếu có partial success | Thực |
-| App repo/GitOps repo đã tồn tại | Theo S03-MICRO; không ghi đè/xóa repo hiện hữu | Mạnh |
-| Repo thứ hai thất bại và retry | Báo repo đã tạo; retry không duplicate hoặc mất resource | Mạnh |
+| App repo hoặc `apps/<app>` đã tồn tại | Theo S03-MICRO; không ghi đè/xóa resource hiện hữu | Mạnh |
+| Reserve shared GitOps path thất bại và retry | Báo app repo đã tạo; retry không duplicate hoặc mất resource | Mạnh |
 | Secret API failure | Báo bước provision lỗi và recovery; không báo hoàn tất sai | Thực |
-| Catalog registration failure | Báo hai repo đã tạo và cách đăng ký lại entity | Mạnh |
+| Catalog registration failure | Báo app repo/shared path đã tạo và cách đăng ký lại entity | Mạnh |
 | Build failure | Không triển khai image lỗi; phiên bản khỏe vẫn phục vụ | Mạnh |
 | GitOps conflict / update gần nhau | Retry hữu hạn, giữ thay đổi ngoài image, không force-push | Mạnh |
 | Private-image pull failure | Có events/diagnostics; sửa pull access rồi rollout healthy | Mạnh / Thực |
@@ -348,8 +311,8 @@ Bàn giao matrix và diagnostics cho O04-MICRO.
 **Dependency:** O03-MICRO.
 
 - [ ] O04.1: Viết setup Microservice: đầu vào, credentials theo tên/scope,
-  template registration, cách dùng wizard và kiểm tra hai repo được tạo.
-- [ ] O04.2: Viết recovery cho tên repo trùng, two-repo partial failure,
+  template registration, cách dùng wizard và kiểm tra app repo/shared GitOps path.
+- [ ] O04.2: Viết recovery cho tên repo/path trùng, partial failure,
   retry, secret provisioning và catalog registration failure.
 - [ ] O04.3: Viết diagnostics CI/Docker Hub/GitOps/K3s/ArgoCD, cách đối chiếu
   SHA → image digest → GitOps revision → pod image đang chạy.
@@ -391,15 +354,15 @@ thống nhất của dự án; không phải các file đã tồn tại.
 | Integration contracts | Source roots, naming, owner, action schemas, secret names/scopes |
 | K01–K05 evidence | Render/validation, repo URLs, CI results, image/diff, cluster checks |
 | K06 evidence | Source SHA → image digest → GitOps revision → sync/health và rollback |
-| O01-MICRO evidence | Component owner, hai repo, CI/deployment links/status và UI states |
+| O01-MICRO evidence | Component owner, app repo, shared GitOps path, CI/deployment links/status và UI states |
 | O03-MICRO matrix | Expected/actual, remediation, owner, rerun và leakage scan |
 | O04-MICRO runbook | Setup, demo, retry, diagnostics, rollback, backup/restore, uninstall |
 | AI Ops handoff | Schema mapping, telemetry, seeded incidents và recovery results |
 
 - [ ] S01/S03-MICRO, K01–K06 và O01/03/04-MICRO đạt tiêu chí trong README.
 - [ ] Không sửa hoặc tạo dependency vào template Monolithic của Thuận.
-- [ ] Two-repo partial failure/retry được kiểm thử, không duplicate/mất resource.
-- [ ] Cross-repo credential tách biệt; logs/repos không lộ secret.
+- [ ] App repo/shared-path partial failure/retry được kiểm thử, không duplicate/mất resource.
+- [ ] Shared GitOps write credential chỉ ở central updater; logs/repos không lộ secret.
 - [ ] GitOps rollback chạy thật, workload về đúng image khỏe.
 - [ ] O03-MICRO có kết quả rerun sau sửa và trạng thái cuối cho từng case.
 - [ ] Thực nhận đủ telemetry/evidence hỗ trợ AI07.
@@ -411,7 +374,9 @@ thống nhất của dự án; không phải các file đã tồn tại.
 | --- | --- | --- |
 | Khảo sát/chuẩn bị server | Doing | [Inventory](evidence/PREPARATION.md), [recovery boundaries](../../Platform/k3s/runbooks/microservice-preparation-recovery.md); central owner/repo visibility đã xác minh, Docker Hub namespace/image visibility và quota còn mở |
 | S01-MICRO | Done | S01.1–S01.6 và [render, wizard, live publish + catalog](evidence/S01-MICRO.md) đã đạt; task `d101004b-1a4b-443e-961b-0deb0752e7e8` completed |
-| K01 | Done | Ba runtime build/test/health thành công, GitOps manifests dry-run hợp lệ, wizard chọn Python qua public portal: [evidence](evidence/K01.md). Image/bootstrap chưa deploy; K03–K05 còn mở. |
+| K01 | Done cho baseline cũ | Ba runtime build/test/health thành công, GitOps manifests dry-run hợp lệ: [evidence](evidence/K01.md). Chưa hỗ trợ app nhiều service/shared repo. |
+| K01B và kiến trúc shared GitOps | Done (local) | [Evidence](evidence/K01B.md): hai app render, ba image build/health và manifests dry-run. |
+| K02 app repo/shared path | Done (live) | [Evidence](evidence/K02.md): task hoàn tất, app repo private, shared path/commit và retry idempotent. |
 | Dependency Thực A03/A04 | Doing | Live central publication thành công; còn credential-failure matrix và direct API authorization nghiệm thu theo plan của Thực |
 
 Chỉ checkbox có bằng chứng đã chạy được đánh dấu. Các cấu hình sample trong

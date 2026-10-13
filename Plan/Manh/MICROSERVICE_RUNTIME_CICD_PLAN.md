@@ -1,102 +1,154 @@
-# Kế hoạch Microservice đa runtime và CI/CD GitOps
+# Kế hoạch Microservice nhiều service với một GitOps repo chung
 
-**Ngày lập:** 2026-10-13. **Trạng thái:** kế hoạch, chưa triển khai.
-**Phạm vi:** mở rộng template S01-MICRO đã chạy thật; thực hiện theo K01–K06 và
-S02/S03-MICRO. Không sửa template Monolithic.
+**Ngày cập nhật:** 2026-10-13. **Trạng thái:** K01B đã render/validate local,
+K02 đã nghiệm thu repo/path thật; K03–K06 chưa triển khai. Tài liệu này thay thế
+thiết kế “mỗi app hai repo” cho K01B–K06.
+S01/K01 đã commit ở `7a28dc5` vẫn là bằng chứng của phiên bản cũ, không chứng
+minh luồng repo chung hoặc app nhiều service đã chạy.
 
-## Luồng đích
+## Mô hình đích
+
+- **Một GitOps repo chung** dưới central GitHub owner, ví dụ
+  `<central-owner>/platform-gitops`, quản lý mọi app. Tên repo chính thức được
+  cấu hình một lần ở backend, không nhập trong wizard.
+- **Mỗi app một app repo riêng** dưới central GitHub owner. Một app có một hoặc
+  nhiều service, mỗi service chọn runtime Node.js/Python/Java độc lập.
+- **Mỗi app một namespace**, ví dụ `demo-orders`. Mọi service của `orders` ở
+  namespace đó; app khác dùng namespace khác.
+- **Mỗi service một Docker Hub image** dưới cùng Docker Hub account, ví dụ
+  `<dockerhub-account>/orders-api:<source SHA>` và
+  `<dockerhub-account>/orders-worker:<source SHA>`. Account cố định ở backend;
+  tên app/service được validate, không nhập image repo tùy ý.
+- **Một Argo CD Application cho mỗi app**, trỏ vào path của app trong GitOps
+  repo chung. Argo CD hiện đã cài; K05 chỉ cấu hình repo access, Application và
+  auto-sync, không cài lại.
 
 ```text
-Developer chọn Node.js / Python / Java trong Backstage
-  → backend tạo app repo và GitOps repo private dưới central GitHub owner
-  → backend cấp GitHub Actions secrets, tạo Argo CD Application/repo access
-  → push lên main của app repo kích hoạt GitHub Actions
-  → test → build image → push Docker Hub <account>/<app>:<source SHA>
-  → CI sửa duy nhất image field ở GitOps repo, commit/push main
-  → Argo CD tự sync → Kubernetes rollout và health check
+GitHub central owner
+├── orders                 # app repo: services/api, services/worker, CI
+├── billing                # app repo: services/api, CI
+└── platform-gitops        # duy nhất một repo GitOps
+    └── apps
+        ├── orders         # namespace demo-orders, manifests api + worker
+        └── billing        # namespace demo-billing, manifests api
+
+Argo CD hiện có
+├── Application orders  -> platform-gitops/apps/orders  -> demo-orders
+└── Application billing -> platform-gitops/apps/billing -> demo-billing
 ```
 
-Mỗi app có **một Docker Hub repository riêng** dưới **một account/namespace chung**:
-`<DOCKERHUB_CENTRAL_NAMESPACE>/<app-name>`. Backend lấy namespace từ cấu hình
-server; developer chỉ chọn tên app và runtime, không nhập/sửa account hoặc
-image repository tùy ý. Tên account thực tế chưa được cung cấp, nên đây là
-config key cần điền trước khi chạy thật, không giả định trùng GitHub owner.
+Theo [Argo CD Application spec](https://argo-cd.readthedocs.io/en/stable/user-guide/application-specification/),
+Application có thể chọn `repoURL`, `path`, destination và automated sync; vì vậy
+nhiều Application có thể đọc các path khác nhau của cùng repo.
 
-## Quyết định thiết kế
+## Contract của wizard và generated files
 
-| Mục | Quyết định cho triển khai |
-| --- | --- |
-| Runtime wizard | Enum `nodejs`, `python`, `java`; hiển thị Node.js, Python, Java. Backend chỉ render một app skeleton đã chọn; GitOps skeleton dùng chung. |
-| Service contract | Mọi runtime nghe `0.0.0.0:8080`, có `GET /health` trả 200, log ra stdout, test tối thiểu và Dockerfile chạy non-root nếu image hỗ trợ. Chốt/pin phiên bản runtime tại lúc triển khai. |
-| Repo | `<app-name>` và `<app-name>-gitops`, GitHub central owner hiện có, nhánh `main`, private. App repo chứa code/Dockerfile/CI; GitOps repo chứa manifests, không chứa source/credential. |
-| Image | `docker.io/<account>/<app-name>:<full source SHA>`; lấy digest thực sau push. Không dùng `latest` hoặc ghi đè tag. GitOps pin digest cùng tag nếu pipeline hỗ trợ. |
-| Manifest | Một Deployment và Service; `image` ở `deployment.yaml` là field duy nhất CI được sửa. Namespace `demo-<app-name>`, probes `/health` trên 8080, resources theo inventory. |
-| CI | Workflow chạy `push` vào `main` và `workflow_dispatch`. Test/build phải đạt trước khi login/push. `permissions: contents: read`; Docker Hub token từ Actions secret. Giới hạn concurrency theo app/main để commit cũ không ghi đè image mới. |
-| GitOps write | Actions dùng credential riêng chỉ có quyền ghi repo GitOps tương ứng; không dùng central publishing token hoặc developer token. CI đọc revision mới nhất, sửa duy nhất `image`, commit có source SHA, retry hữu hạn khi push conflict, không force-push. |
-| Argo CD | Một Application cho mỗi app, trỏ private GitOps repo `main`/đúng path và namespace. Bật automated sync, self-heal; chỉ bật prune sau khi xác nhận ownership/resource boundary. Repo read credential riêng. |
-| Docker Hub visibility | Chốt public/private trước lần deploy. Nếu private, provision imagePullSecret riêng cho namespace; không ghi token vào GitOps. |
+Wizard nhận `appName`, catalog owner/system, môi trường và danh sách `services`
+không rỗng. Mỗi service có `name` duy nhất trong app, `runtime` thuộc
+`nodejs|python|java` và mô tả. Backend chặn tên trùng, path traversal, namespace
+khác `demo-<appName>` và giá trị cố sửa central GitHub/Docker Hub owner. Giai
+đoạn đầu hỗ trợ chọn nhiều service khi tạo app; thêm service vào app đã có cần
+một luồng update/PR riêng, không chạy lại scaffold để ghi đè repo.
 
-## Trình tự triển khai
+App repo:
 
-1. **Contract backend và secrets (Thực S02, Mạnh phối hợp).** Định nghĩa
-   `DOCKERHUB_CENTRAL_NAMESPACE`, backend action trả image name cố định, chặn
-   caller gửi namespace/image khác. Chọn names `DOCKERHUB_USERNAME`,
-   `DOCKERHUB_TOKEN`, `GITOPS_PUSH_TOKEN` trong GitHub Actions; cấp từ backend
-   sau khi repo tồn tại bằng GitHub API encryption. Tách Argo repo-read token,
-   Docker registry pull token và Argo administration credential. Preflight
-   kiểm tra thiếu config/credential trước khi tạo repo để tránh partial state.
-2. **K01: ba skeleton.** Tạo Node.js, Python, Java service cùng `/health`, test,
-   Dockerfile; một GitOps skeleton chung. Render cả ba lựa chọn; kiểm tra source
-   của runtime khác không lọt vào app repo, CI không lọt GitOps repo; build/run
-   container từng runtime và validate manifests.
-3. **K02/S03: tạo hai repo và xử lý partial failure.** Giữ central GitHub
-   owner và guard backend hiện có. Kiểm tra collision, báo URL của repo đã tạo
-   khi bước sau lỗi; retry chỉ tiếp tục sau khi xác minh resource thuộc task.
-4. **S02/K03: bật CI sau khi secrets sẵn sàng.** GitHub không cho cấp secret
-   trước khi repo được tạo. Vì vậy publish app repo chưa kích hoạt workflow
-   push, tạo hai repo, cấp Actions secrets, rồi thêm/bật workflow và dispatch
-   lần đầu. Các push `main` tiếp theo tự chạy; tránh initial CI thất bại vì
-   secrets chưa tồn tại. Build/test failure dừng trước push image/GitOps.
-5. **K04: cập nhật GitOps.** Sau Docker Hub push, ghi nhận SHA + digest,
-   checkout GitOps `main`, cập nhật đúng một image field, kiểm tra diff và
-   commit/push. Với conflict, fetch lại và áp dụng lại tối đa số lần đã định;
-   giữ mọi thay đổi ngoài image. Không có workflow ngược từ GitOps repo sang
-   app repo để tránh loop.
-6. **K05: nối Argo CD.** Cấu hình AppProject cho đúng central GitHub owner,
-   namespace và resource kinds. Cấp repo-read credential, tạo Application
-   sau khi GitOps repo đã có image hợp lệ; bật auto-sync/self-heal. Xác minh
-   node/pod, repo access, image pull và `/health`. Giữ K3s API private và
-   Caddy sở hữu public 80/443 như inventory hiện tại.
-7. **K06: nghiệm thu và rollback.** Push một thay đổi code lên `main`; đối chiếu
-   run ID → source SHA → image digest → GitOps commit → Argo sync revision →
-   pod image/health. Revert image field trong GitOps, xác minh Argo đưa workload
-   về image khỏe cũ. Lưu evidence đã che secret.
+```text
+services/api/{Dockerfile,src,tests,...}
+services/worker/{Dockerfile,src,tests,...}
+.github/workflows/ci.yaml
+catalog-info.yaml
+README.md
+```
 
-## Failure cases bắt buộc trước khi đánh dấu Done
+GitOps repo chung:
 
-- Runtime không hợp lệ, tên app/namespace không hợp lệ, caller sửa Docker Hub
-  namespace/image hoặc GitHub owner: backend từ chối trước publish.
-- Thiếu/sai Docker Hub token, không có quyền tạo image repository, test/build
-  lỗi: không có GitOps commit; task/CI báo bước lỗi và cách khắc phục.
-- Repo thứ hai hoặc cấp Actions secret thất bại: hiển thị repo đã tạo, không
-  xóa/ghi đè tự động; có đường retry kiểm soát theo S03-MICRO.
-- GitOps token thiếu quyền, branch protection và hai build gần nhau: không
-  force-push, không mất thay đổi ngoài image, image cuối theo commit mới nhất.
-- Argo không đọc được private repo, image private không pull được, sync/health
-  lỗi: hiển thị trạng thái rõ; không báo deploy thành công giả.
-- Rà frontend, workflow/task logs, generated repos và GitOps manifests để xác
-  nhận không có Docker Hub/GitHub/Argo credential thật.
+```text
+apps/orders/kustomization.yaml
+apps/orders/services/api/{deployment.yaml,service.yaml}
+apps/orders/services/worker/{deployment.yaml,service.yaml}
+apps/billing/...
+```
 
-## Đầu vào cần chốt trước khi chạy thật
+Mỗi Deployment/Service có tên và selector theo `<app>-<service>`, port 8080,
+`/health`, resource limits và namespace `demo-<app>`. CI chỉ được đề nghị đổi
+image field của service tương ứng. Không có app source, workflow hoặc secret
+trong GitOps repo.
 
-| Đầu vào | Ai cung cấp | Trạng thái |
+## Luồng tạo app và CI/CD
+
+1. Backend preflight central GitHub owner, Docker Hub account, credential
+   provisioning và quyền cập nhật GitOps chung. Xác minh app repo/path
+   `apps/<app>` chưa tồn tại; không xóa hay ghi đè tài nguyên cũ.
+2. Scaffold **một** app repo với mọi service đã chọn. Provision Docker Hub
+   Actions secret trước khi bật workflow push đầu tiên. Reserve path
+   `apps/<app>` trong GitOps repo theo commit/PR có kiểm tra collision.
+3. Push `main` của app repo chạy test/build cho service thay đổi; lần đầu build
+   mọi service. Push image tag bằng source SHA, ghi digest thực. Nếu một service
+   fail, không đề nghị thay image service đó.
+4. CI gửi yêu cầu cập nhật image cho **central GitOps updater**. Updater giữ
+   credential ghi repo chung ở backend; app workflows không nhận token có quyền
+   sửa toàn bộ repo. Xác thực GitHub Actions OIDC (issuer, signature, audience,
+   repository ID, `main` ref, run/source SHA), đối chiếu app/service mapping và
+   chỉ sửa `apps/<app>/services/<service>/deployment.yaml` image field. [GitHub
+   OIDC reference](https://docs.github.com/en/actions/reference/security/oidc)
+   mô tả claims và điều kiện xác thực cần kiểm tra.
+5. Updater tạo commit hoặc PR theo branch protection, retry bounded trên
+   revision mới nhất, giữ mọi file ngoài path/field được phép. Với build chạy
+   đảo thứ tự, không cho SHA cũ ghi đè image mới. GitOps repo không kích hoạt
+   workflow build app, tránh loop.
+6. Sau khi tất cả image ban đầu tồn tại, tạo manifests có image hợp lệ và
+   một Argo CD Application trỏ `apps/<app>`/`main`/`demo-<app>`. Bật automated
+   sync và self-heal; prune chỉ sau khi xác nhận resource ownership. Các commit
+   GitOps tiếp theo được Argo CD tự sync, CI không gọi Argo để deploy.
+7. Nghiệm thu code push → test → Docker Hub tag/digest → GitOps commit/PR →
+   Argo sync/health cho **từng service**; rollback một service bằng GitOps mà
+   không làm thay đổi image của service khác.
+
+## Quyền và failure boundary
+
+Shared GitOps repo làm tăng phạm vi ảnh hưởng của credential ghi. Vì vậy không
+cấp `GITOPS_PUSH_TOKEN` chung cho mọi app repo. Central updater phải enforce
+repo ID ↔ app path ↔ service mapping ở backend, ghi audit task/run ID, và có
+quyền tối thiểu trên repo chung. Argo CD dùng **một credential chỉ đọc** repo
+chung; Docker Hub push token và image pull credential tách riêng. Giá trị secret
+không đi vào wizard, source repo, GitOps repo, task output hoặc logs.
+
+- App repo tạo xong nhưng reserve GitOps path lỗi: trả URL repo và bước lỗi;
+  retry idempotent, không tạo app repo thứ hai.
+- App path đã thuộc app khác, service name trùng, hoặc request sửa path ngoài
+  `apps/<app>`: từ chối trước khi ghi repo chung.
+- Một service build fail: các service khác giữ image cũ; báo rõ service/run.
+- Updater thiếu quyền/conflict/branch protection: không force-push, giữ
+  revision mới nhất, báo cách operator xử lý.
+- Repo read/image pull/Argo sync fail: không báo deploy thành công giả; portal
+  hiển thị trạng thái theo app và từng service.
+- Test hai app cập nhật cùng lúc, hai service cùng app cập nhật gần nhau,
+  thay đổi cấu hình ngoài image field, retry và rollback.
+
+## Thứ tự việc mới và trạng thái
+
+| Phần | Việc cần làm | Trạng thái |
 | --- | --- | --- |
-| Tên Docker Hub account chung (`<account>` trong `<account>/<app>`) | Operator | Chưa có giá trị thực tế |
-| Docker Hub username + scoped access token, nơi lưu server-side | Operator/Thực | Chưa cấu hình |
-| GitOps repo write credential tách central publishing token | Operator/Thực | Chưa cấu hình |
-| Argo CD repo-read credential và cách tạo Application tự động | Operator/Mạnh | Chưa cấu hình |
-| Public/private image và imagePullSecret nếu private | Operator | Chưa chốt |
-| Quy tắc branch protection GitOps và lựa chọn prune | Operator/Mạnh | Chưa chốt |
+| K01B | Ghép các runtime skeleton K01 thành app repo có danh sách service; GitOps manifests nhiều service theo `apps/<app>`; render/build/validate 1 và 2+ service | Done — [evidence](evidence/K01B.md) |
+| S01/K02 | Đổi template từ hai `publish:github` sang một app repo + ghi path trong shared GitOps repo; backend cố định shared repo | Done — [evidence](evidence/K02.md) |
+| S02/S03 | Provision secret, path reservation, collision/partial failure/retry contract mới | Todo |
+| K03 | CI build/push image riêng cho từng service, Docker Hub account chung, SHA tag/digest | Todo |
+| K04 | Central updater có OIDC/path guard, ghi image đúng service vào shared GitOps repo | Todo |
+| K05 | Dùng K3s/Argo CD hiện có; một Application/namespace cho mỗi app, repo read credential chung | Todo |
+| K06 | E2E hai app, app nhiều service, auto-sync và rollback từng service | Todo |
 
-Checkbox K01–K06 trong [PLAN.md](PLAN.md) chỉ được tick theo evidence triển khai
-và chạy thật; tài liệu này không xác nhận pipeline hoặc Argo sync đã hoạt động.
+S01/K01 cũ có evidence chạy thật nhưng **chưa đạt acceptance mới**. K01B đã
+có [evidence local](evidence/K01B.md); K02 có [evidence live](evidence/K02.md).
+Các bước K03–K06 chưa tick.
+Repo `s01micro-mv637kae-gitops` được
+tạo khi thử phiên bản cũ là test artifact; không tự xóa hoặc đưa vào shared repo.
+
+## Đầu vào còn cần trước khi chạy thật
+
+- Repo GitOps chung đã chốt/tạo: `Ch3nT0/platform-gitops`; Docker Hub account
+  chung: `ledoanmanh`. K02 chưa push image, nên các manifest vẫn dùng
+  `:bootstrap` và Argo CD chưa sync app này.
+- Public/private Docker Hub images; nếu private, imagePullSecret trong namespace.
+- Branch protection/PR merge policy cho repo GitOps chung; phạm vi quyền
+  central updater và cơ chế cấp token/identity.
+- Cách thêm service vào app đã có, gồm ownership và migration contract.
