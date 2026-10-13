@@ -59,7 +59,7 @@ setup is documented in [Keycloak login](../Platform/KEYCLOAK_LOGIN.md).
 | Input | Required value/resource | Consumer and status |
 | --- | --- | --- |
 | `GITHUB_TOKEN` | Backend-managed central account integration credential | Current `integrations.github`; never a developer's publishing token |
-| `CENTRAL_GITHUB_OWNER` | One fixed GitHub user or organization owner | A03/A04 must wire and enforce this backend-side |
+| `GITHUB_CENTRAL_OWNER` | One fixed GitHub user or organization owner | A03/A04 must wire and enforce this backend-side |
 | `AUTH_OIDC_CLIENT_ID`, `AUTH_OIDC_CLIENT_SECRET`, `AUTH_SESSION_SECRET` | Confidential Keycloak client and stable private session secret | Active OIDC authentication, A01 complete |
 | `AUTH_OIDC_METADATA_URL` | Compose-internal discovery URL via private metadata adapter | Active production OIDC; public callback is `http://localhost:7007/api/auth/oidc/handler/frame` |
 | `CATALOG_OWNER` | Existing User/Group entity and requester-to-entity mapping | A02; distinct from GitHub repository owner |

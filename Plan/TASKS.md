@@ -30,7 +30,7 @@ All tasks are initially open. IDs identify dependencies; completion requires the
 
 ## Microservice blueprint
 
-- [ ] **K01 — Create application and GitOps skeletons.** Depends on S01. Isolate contents in separate workspace directories; provide Kubernetes deployment/service manifests and a documented image-tag update strategy. **Done:** each repository contains only its intended files and manifests validate.
+- [x] **K01 — Create application and GitOps skeletons.** Depends on S01. Isolate contents in separate workspace directories; provide Kubernetes deployment/service manifests and a documented image-tag update strategy. **Done:** each repository contains only its intended files and manifests validate. [Evidence](Manh/evidence/K01.md).
 - [ ] **K02 — Publish exactly two centrally owned repositories.** Depends on A04, S03, and K01. Use two `publish:github` steps with explicit source paths and central integration credentials. **Done:** app-repo and gitops-repo exist under the configured central account; partial publication errors report what succeeded.
 - [ ] **K03 — Build and publish images to Docker Hub.** Depends on K01 and S02. Add application CI, immutable tags, and scoped Docker Hub credentials. **Done:** a primary-branch change publishes the expected image/tag.
 - [ ] **K04 — Update GitOps from application CI.** Depends on K02 and K03. Provision a separate scoped cross-repository credential; check out gitops-repo, change only the intended image tag, commit, and push. Handle concurrent updates and branch protections. **Done:** each successful build produces the correct GitOps state without losing other changes; no workflow loop occurs.
@@ -82,3 +82,13 @@ guest token returned 403. Four task-creation policy tests and TypeScript passed.
 See [Keycloak login](../Platform/KEYCLOAK_LOGIN.md) and
 [runtime validation](../Platform/VALIDATION.md). A02 ownership/audit and the full
 O02 authorization policy remain separate work.
+
+### K01 Microservice skeletons — 2026-10-13
+
+Three runtime app roots (Node.js, Python, Java), one shared GitOps root and the
+runtime selector were added under `Platform/backstage/examples/templates/microservice`.
+The installed Backstage validator/render action, Docker build/tests and container
+health checks passed for all three. K3s `kubectl kustomize` and dry-run accepted
+the Deployment/Service, and the public wizard selected Python and reached Review.
+See [K01 evidence](Manh/evidence/K01.md). Docker Hub push, GitOps image update
+and Argo CD sync remain K03–K05 and were not claimed by this K01 result.
