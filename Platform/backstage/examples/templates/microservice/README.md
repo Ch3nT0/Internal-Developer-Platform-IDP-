@@ -9,7 +9,9 @@ names from server-side configuration.
 
 The template renders `gitops/apps/<app>/services/<service>` in its task
 workspace, publishes exactly one app repository, then asks the guarded backend
-action to reserve `apps/<app>` in the configured shared GitOps repository. No
+action to provision the fixed Docker Hub secrets, enable the gated image CI and
+dispatch its first build. Only after provisioning does it reserve `apps/<app>`
+in the configured shared GitOps repository. No
 per-app GitOps repository is created. The generated `:bootstrap` images are
 placeholders. K03/K04 must publish and record immutable images before K05
 enables an Argo CD Application.
@@ -20,12 +22,13 @@ Run creation and recovery from the same Backstage task so action checkpoints
 remain available. Do not start another scaffold to add a service or work around
 a failed step.
 
-| Last completed step   | Durable state                                                                  | Recovery                                                                     |
-| --------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| None                  | No app repository or shared path was created                                   | Fix authorization/configuration, then retry the task.                        |
-| `publish-app`         | The app repository URL in that step's output exists; the shared path may not   | Fix the reported shared-repository failure, then retry from the failed step. |
-| `reserve-gitops-path` | App repository and owned `apps/<app>` path exist; catalog registration may not | Retry catalog registration using the published repository contents URL.      |
-| `register`            | App repository, shared path and catalog entity exist                           | Creation completed; inspect task outputs for URLs, commit and entity ref.    |
+| Last completed step         | Durable state                                                                  | Recovery                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| None                        | No app repository or shared path was created                                   | Fix authorization/configuration, then retry the task.                                         |
+| `publish-app`               | The app repository URL in that step's output exists; the shared path may not   | Fix the reported shared-repository failure, then retry from the failed step.                  |
+| `provision-actions-secrets` | App repo has registry secrets and enabled CI; initial dispatch may need retry  | Retry this action without republishing; fixed-name writes and variable update are idempotent. |
+| `reserve-gitops-path`       | App repository and owned `apps/<app>` path exist; catalog registration may not | Retry catalog registration using the published repository contents URL.                       |
+| `register`                  | App repository, shared path and catalog entity exist                           | Creation completed; inspect task outputs for URLs, commit and entity ref.                     |
 
 The reservation action verifies the app repository through GitHub and writes an
 ownership marker tied to its immutable repository ID. It also requires the
