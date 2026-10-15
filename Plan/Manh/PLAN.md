@@ -217,7 +217,11 @@ CI không có token ghi repo chung và không có workflow loop.
 - [ ] Tạo namespace `demo-<app>`, quota/resource policy; cấp imagePullSecret
   riêng nếu Docker Hub image private.
 - [ ] Cấp **một repo-read credential** cho Argo CD đọc shared GitOps repo;
-  hạn chế AppProject theo repo/path, namespace và resource kinds.
+  giới hạn AppProject theo repo, namespace và resource kinds; backend kiểm tra
+  riêng GitOps path `apps/<app>`.
+- [ ] Tạo AppProject và role đọc riêng cho mỗi app, map Keycloak creator/admin;
+  không để default Argo CD RBAC cho user thấy app khác. Đối chiếu
+  [kế hoạch phân quyền tool](../Thuc/KEYCLOAK_TOOL_RBAC_PLAN.md).
 - [ ] Tạo **một Application cho mỗi app**, trỏ shared repo `main` và
   `apps/<app>`, destination `demo-<app>`; chỉ tạo sau khi mọi image ban đầu có
   thật. Bật automated sync/self-heal; prune theo ownership policy.

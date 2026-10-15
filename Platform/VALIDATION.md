@@ -96,3 +96,59 @@ The persistent Keycloak client callback/web origin now match the public URL.
 Metadata health checks require successful upstream discovery before reporting
 ready, preventing auth initialization before the restarted realm is available.
 Browser log: `/tmp/doan-public-final-e2e.log`.
+
+## Public tool routes — 2026-10-12
+
+All six nip.io tool hostnames have trusted HTTPS certificates through Caddy.
+Vault UI, Grafana login, Argo CD UI and Keycloak console returned HTTP 200.
+The public Keycloak master console loaded after real admin login. Grafana's
+public authenticated `/api/user` identified its admin, and Argo CD's public
+session endpoint issued an admin session without logging the token. Vault's
+public health check remained initialized and unsealed. Prometheus and Alertmanager
+returned 401 without proxy credentials and 200 on their readiness endpoints with
+private monitoring credentials. Backstage login/logout and unmapped-identity
+rejection passed again: 2 browser tests (41.4s).
+
+Keycloak restarted while applying its admin hostname, briefly returning 502
+until initialization completed. A browser run during this restart failed; the
+reported passing run used the ready service. Native tool accounts remain separate
+from Backstage OIDC. Direct service ports and the Kubernetes API stay loopback.
+Private credentials are excluded from source and this report.
+
+## Microservice S01 publication — 2026-10-13
+
+The installed Backstage descriptor validator and `fetch:template` action passed
+the Microservice template checks, including seven invalid inputs and isolated
+application/GitOps file lists. A public HTTPS browser test reached Review with
+Keycloak authentication and catalog-backed ownership.
+
+Live task `d101004b-1a4b-443e-961b-0deb0752e7e8` completed. GitHub API checks
+confirmed private repositories
+[`s01micro-mv637kae`](https://github.com/Ch3nT0/s01micro-mv637kae) and
+[`s01micro-mv637kae-gitops`](https://github.com/Ch3nT0/s01micro-mv637kae-gitops)
+on `main`, with the structure-check workflow only in the application repository.
+Backstage catalog registered `component:default/s01micro-mv637kae` with owner
+`group:default/backstage-users`. The backend actor and target guards passed 27
+unit tests and TypeScript validation. See [S01 evidence](../Plan/Manh/evidence/S01-MICRO.md).
+
+Post-deploy browser verification passed the Microservice and unmapped-user
+cases. The Keycloak journey initially failed because its catalog fixture was
+hidden by the new default `Owned` filter; after selecting `All` explicitly,
+the targeted rerun passed. The GitHub token value was absent from publication
+runtime logs.
+
+The S01 publication test does not attest Docker Hub image CI, Kubernetes
+deployment, Actions secret provisioning, or the remaining A03/A04 failure matrix.
+
+## K01 Microservice runtime skeletons — 2026-10-13
+
+The Microservice wizard now offers Node.js, Python and Java. Actual Backstage
+`fetch:template` rendering produced one runtime's app files and a separate
+GitOps root for each choice. All three Docker builds ran their sample tests;
+each container returned HTTP 200 from `/health`. K3s `kubectl kustomize` and
+`kubectl apply --dry-run=client --validate=true` accepted the rendered Service
+and Deployment. The public HTTPS wizard selected Python and reached Review
+(1 browser test passed). Details: [K01 evidence](../Plan/Manh/evidence/K01.md).
+
+The GitOps image is a bootstrap placeholder. Docker Hub push, GitOps commits
+and Argo CD auto-sync have not run; they remain K03–K05.

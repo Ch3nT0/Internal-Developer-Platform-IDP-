@@ -9,6 +9,10 @@ Observed at 2026-10-13T09:02:21.646852+07:00 (Asia/Bangkok).
 - Root/Docker filesystem: 290 GiB total, 41 GiB used, 249 GiB available.
 - K3s node `7405d9dfc11f` Ready; MemoryPressure/DiskPressure/PIDPressure false.
 - K3s v1.37.1+k3s1, containerd 2.3.4-k3s1; 7 Argo CD pods Running/Ready.
+- Argo CD đã cài trong namespace `argocd`; truy vấn
+  `kubectl -n argocd get applications.argoproj.io` ngày 2026-10-13 không trả
+  Application nào. K05 cần đăng ký GitOps repo và tạo Application cho từng app,
+  không cần cài lại Argo CD.
 - CoreDNS, metrics-server, local-path provisioner Running/Ready.
 - Docker network 172.31.0.0/24; K3s pod CIDR 10.42.0.0/24; service CIDR baseline 10.43.0.0/16.
 - GitHub API outbound HTTP 200; Docker Hub registry HTTP 401 with bearer challenge

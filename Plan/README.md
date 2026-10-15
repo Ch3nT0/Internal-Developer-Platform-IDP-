@@ -8,8 +8,13 @@ This folder contains planning documents; creating it does not implement or deplo
 
 - [ROADMAP.md](ROADMAP.md): implementation order, deliverables, and milestone gates.
 - [TASKS.md](TASKS.md): actionable backlog with dependencies and acceptance criteria.
+- [LICH_SU_CAU_HINH.md](LICH_SU_CAU_HINH.md): các bước đã cấu hình, bằng chứng kiểm chứng và ranh giới phần chưa hoàn thành.
 - [AI_OPS.md](AI_OPS.md): Phase 6 scope, architecture, and incident demonstration.
 - [LOCAL_SETUP.md](LOCAL_SETUP.md): local development, sample stack, and deployment input inventory.
+- [PHAN_CONG_3_NGUOI.md](PHAN_CONG_3_NGUOI.md): thứ tự triển khai và ranh giới bàn giao giữa 3 người.
+- [Thực](Thuc/README.md): Keycloak/identity, GitHub trung tâm, security và toàn bộ AI Ops.
+- [Thuận](Thuan/README.md): scaffolder dùng chung, monolithic blueprint và tài liệu vận hành.
+- [Mạnh](Manh/README.md): microservice, K3s/ArgoCD và kiểm thử end-to-end/failure.
 - [Platform stack](../Platform/README.md): Compose startup, tool URLs, and credential locations; [runtime validation](../Platform/VALIDATION.md).
 
 ## Target outcome

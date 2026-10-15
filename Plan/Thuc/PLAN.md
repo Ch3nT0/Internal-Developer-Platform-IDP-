@@ -116,6 +116,8 @@ trên `main`, có retry hữu hạn. Task live
 ## 6. O02 — Production configuration
 
 **Dependency:** A04. **Mở khóa:** O03-MONO, O03-MICRO và AI01.
+Phần Keycloak SSO và quyền xem theo project cho Backstage, Vault, Grafana,
+Argo CD, Prometheus và Alertmanager có [kế hoạch riêng](KEYCLOAK_TOOL_RBAC_PLAN.md).
 
 - [ ] Cấu hình persistent database; kiểm tra migration, backup point và
   restart giữ catalog/task/session state cần thiết.
@@ -123,6 +125,11 @@ trên `main`, có retry hữu hạn. Task live
   session secret; test login/logout qua URL ngoài thực tế.
 - [ ] Thay allow-all bằng role/group permission policy từ A02/A04;
   kiểm tra anonymous, user không quyền, authorized và direct backend requests.
+- [ ] Đồng bộ `createdBySub`/project registry từ backend sang các tool: admin
+  xem mọi project, user read-only chỉ xem project do mình tạo; test deep link,
+  API và thu hồi quyền theo ma trận trong kế hoạch Keycloak tool RBAC.
+- [ ] Chỉ mở Prometheus/Alertmanager cho user khi có cách ly tenant đã kiểm
+  thử; Basic Auth dùng chung hiện tại chỉ là đường admin tạm thời.
 - [ ] Viết backup/restore, credential rotation và config rollback; kiểm thử
   ít nhất restore/restart trên môi trường phù hợp.
 - [ ] Rà logs/config/repository để không lộ DB password, session secret,

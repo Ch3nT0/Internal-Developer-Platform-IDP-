@@ -94,3 +94,6 @@ portal browser test on the running Compose stack.
 The portal is available at **https://161.97.177.77** through the Caddy HTTPS
 proxy. Keycloak login is required. See [proxy deployment](proxy/README.md).
 The localhost service table above remains valid for private operator access.
+
+Public Keycloak Admin, Vault, Grafana, Argo CD, Prometheus and Alertmanager URLs
+and login inputs are listed in [public tool endpoints](proxy/README.md#public-tool-endpoints).
