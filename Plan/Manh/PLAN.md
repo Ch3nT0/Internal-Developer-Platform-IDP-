@@ -142,7 +142,7 @@ mẫu chạy được. Lưu file lists, kết quả render/build/health/validati
 
 **Dependencies:** K01B và S02 của Thực. **Mở khóa:** K02.
 
-- [ ] Liệt kê trạng thái: chưa có app repo/path, app repo đã tạo nhưng path
+- [x] Liệt kê trạng thái: chưa có app repo/path, app repo đã tạo nhưng path
   chưa reserve, path đã reserve nhưng secrets/CI/Application chưa xong.
 - [x] Phân biệt app repo hoặc `apps/<app>` đã thuộc task này với collision của
   app khác; không ghi đè hoặc xóa tài nguyên tự động.
