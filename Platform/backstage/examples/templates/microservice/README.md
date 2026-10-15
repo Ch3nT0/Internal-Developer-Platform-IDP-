@@ -2,7 +2,7 @@
 
 K01B renders one application repository with `services/<service>` for each
 selected Node.js 22, Python 3.12 or Java 21 service. The wizard accepts an app
-name, catalog owner/system, environment, Argo CD URL and a nonempty service
+name, catalog owner/system, environment and a nonempty service
 list. The backend validates unique DNS-compatible names and derives the
 namespace, central GitHub owner, shared GitOps repository and Docker Hub image
 names from server-side configuration.

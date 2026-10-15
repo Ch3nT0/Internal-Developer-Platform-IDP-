@@ -1,8 +1,21 @@
 # K3s and Argo CD Baseline
 
-Compose runs a pinned, single-node K3s server with durable state. It disables
-Traefik and ServiceLB so Kubernetes does not claim host ports 80/443. The API
-and Argo CD NodePort are published on loopback only.
+Compose runs a pinned, single-node K3s server with durable state. Traefik runs
+inside the cluster as a NodePort service on 30081; ServiceLB stays disabled, so
+Kubernetes does not claim public 80/443. Caddy terminates public HTTPS and
+forwards app hostnames to Traefik. The API and Argo CD NodePort are published
+on loopback only. The node name is fixed as `k3s` so a Compose recreation does
+not orphan workloads under a new Docker container ID. Apply
+`traefik-config.yaml` before recreating K3s so the packaged chart installs
+with the private NodePort configuration.
+
+The sample app uses `ingress-k03live-1014b.yaml` and the matching Caddy host
+`k03live-1014b.{$PUBLIC_TOOLS_DOMAIN}`. For another app, create its own Ingress
+host and Caddy route; keep the backend Service as ClusterIP. Verify with
+`kubectl get ingress -A` and `curl -I https://<app>.<PUBLIC_TOOLS_DOMAIN>/health`.
+The sample Ingress is stored as a cluster-operations manifest and is not yet
+part of the application's GitOps path. Reapply it with
+`kubectl apply -f k3s/ingress-k03live-1014b.yaml` after rebuilding the cluster.
 
 The one-shot `argocd-bootstrap` service applies the exact Argo CD version in
 `docker-compose.yml`, then applies `argocd-project.yaml`. It is safe to rerun:
