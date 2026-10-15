@@ -1,9 +1,8 @@
 # S03-MICRO — retry and partial failure (2026-10-15)
 
-**Status:** Doing. Recovery is verified for the implemented app repository,
-GitOps reservation, secret provisioning, initial image dispatch and catalog
-registration phases. Argo CD Application creation does not exist until K05, so
-S03 is not marked Done.
+**Status:** Done. Recovery is verified for the app repository, GitOps
+reservation, secret provisioning, initial image dispatch, catalog registration
+and Argo CD Application phases.
 
 ## State model and operator contract
 
@@ -15,7 +14,7 @@ S03 is not marked Done.
 | App repository exists; `apps/<app>` is absent | Reserve only the derived path. A non-fast-forward update rereads HEAD and retries without force push. | Read/create/ref failures report task ID, repository URL, path, phase and recovery action. Candidate commits do not move the branch. |
 | `apps/<app>` already exists | Identical content plus the repository-ID ownership marker returns `already-reserved` without a new commit. | Different/missing ownership or content is a collision; do not overwrite or delete it automatically. |
 | Catalog registration failed | The preceding repository, secrets/build dispatch and GitOps path remain unchanged. The custom action retries bounded catalog writes and descriptor reads against the fixed central app repository. | An exact existing location is reused as `already-registered`; the returned Component name and owner must still match the task. Direct calls with a foreign repo, unauthorized actor or mismatched entity fail closed. |
-| Argo Application creation failed | Future K05 flow must inspect the deterministic app/path/namespace and reuse only an exactly owned Application. | Blocked on K05 implementation. No Application was created or simulated for this evidence. |
+| Argo Application creation failed | K05 bootstrap inspects the deterministic app/path/namespace and reapplies the exact owned Application. | Fix the reported source/path problem and rerun the idempotent bootstrap. |
 
 ## Controlled failure matrix
 
@@ -31,6 +30,7 @@ S03 is not marked Done.
 | Catalog add/read fails temporarily | Bounded retry keeps the same resolved `catalog-info.yaml`; no preceding resource is recreated. | A later attempt returns `registered` and the verified Component entity ref. |
 | Catalog add succeeds but its response is lost | The action reinspects the exact URL location after retry exhaustion. | An exact location is reused as `already-registered`, then its descriptor identity and owner are verified. |
 | Catalog remains unavailable | Error contains task ID, phase and catalog location plus a retry instruction; upstream error bodies are omitted. | Restore catalog access and retry the failed step against the same published repository. |
+| Argo Application points at a missing path | Live Application reported `ComparisonError`; the tightened bootstrap rejected the differing existing spec with exit 4 and did not overwrite it. | After an operator verified the ownership hash and repaired the exact path, hard refresh returned `Synced Healthy`; the idempotent bootstrap then accepted the resource. |
 
 ## Redacted verification
 
@@ -62,10 +62,14 @@ repository was mutated. The broader existing suites use synthetic tokens/secret
 values and assert that observables do not contain them. This file records secret
 names only. No credential or remote response body is included.
 
-## Remaining K05 dependency
+## Live Argo recovery
 
-Repository inspection found the cluster bootstrap AppProject contract but no
-backend action or generated `kind: Application` resource for an app. Therefore
-an Argo Application controlled failure/recovery test would simulate a lifecycle
-that is not implemented. S03 remains Doing until K05 creates the owned
-Application flow and verifies failure plus retry against the real cluster.
+On 2026-10-15, K05 deliberately changed the live Application source to the
+nonexistent `apps/k03live-1014b-missing`. Argo CD reported `ComparisonError`.
+The first recovery run restored the owned source path and waited until the
+Application was `Synced Healthy`. The final fail-closed implementation requires
+both the ownership hash and source/project/destination identity fields to
+match, so a repeated failure was rejected without overwrite. An operator
+verified ownership, repaired the path, and hard refresh returned
+`Synced Healthy`.
+No credential value was printed or recorded.

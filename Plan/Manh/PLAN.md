@@ -13,8 +13,8 @@ Thiết kế đích mới là **một app repo cho mỗi app, một GitOps repo 
 app, nhiều service trong một app/namespace**; xem
 [kế hoạch shared GitOps](MICROSERVICE_RUNTIME_CICD_PLAN.md) và [ADR 0004](../../Platform/adr/0004-shared-gitops-multiservice-apps.md).
 S01/K01 đã nghiệm thu dưới mô hình hai repo/một service là baseline lịch sử.
-K01B đã render/validate local và K02 đã ghi shared repo thật; K03–K06, gồm
-image CI và Argo CD sync, chưa nghiệm thu.
+K01B đã render/validate local, K02 đã ghi shared repo thật, K03/K04 đã nghiệm
+thu image CI và GitOps update. K05 đang triển khai trên K3s/Argo CD; K06 còn mở.
 
 ## 1. Thứ tự thực hiện và cách theo dõi
 
@@ -148,7 +148,7 @@ mẫu chạy được. Lưu file lists, kết quả render/build/health/validati
   app khác; không ghi đè hoặc xóa tài nguyên tự động.
 - [x] Retry idempotent từng bước, báo app repo URL, shared GitOps repo/path,
   task ID, bước lỗi và hành động operator cần làm.
-- [ ] Xử lý secret provisioning, catalog registration, initial image build và
+- [x] Xử lý secret provisioning, catalog registration, initial image build và
   Argo Application lỗi; test failure matrix và ghi trạng thái trước/sau retry.
 
 **Done khi:** partial failure rõ tài nguyên đã tạo, retry không duplicate hoặc
@@ -212,20 +212,20 @@ CI không có token ghi repo chung và không có workflow loop.
 
 **Dependencies:** K02, K03/K04 bootstrap image và đầu vào hạ tầng.
 
-- [ ] Xác minh K3s node, Argo CD pods, network/ports/storage/resources hiện có;
+- [x] Xác minh K3s node, Argo CD pods, network/ports/storage/resources hiện có;
   không cài lại cluster/Argo CD.
-- [ ] Tạo namespace `demo-<app>`, quota/resource policy; cấp imagePullSecret
+- [x] Tạo namespace `demo-<app>`, quota/resource policy; cấp imagePullSecret
   riêng nếu Docker Hub image private.
-- [ ] Cấp **một repo-read credential** cho Argo CD đọc shared GitOps repo;
+- [x] Cấp **một repo-read credential** cho Argo CD đọc shared GitOps repo;
   giới hạn AppProject theo repo, namespace và resource kinds; backend kiểm tra
   riêng GitOps path `apps/<app>`.
 - [ ] Tạo AppProject và role đọc riêng cho mỗi app, map Keycloak creator/admin;
   không để default Argo CD RBAC cho user thấy app khác. Đối chiếu
   [kế hoạch phân quyền tool](../Thuc/KEYCLOAK_TOOL_RBAC_PLAN.md).
-- [ ] Tạo **một Application cho mỗi app**, trỏ shared repo `main` và
+- [x] Tạo **một Application cho mỗi app**, trỏ shared repo `main` và
   `apps/<app>`, destination `demo-<app>`; chỉ tạo sau khi mọi image ban đầu có
   thật. Bật automated sync/self-heal; prune theo ownership policy.
-- [ ] Kiểm tra sync/health và từng Deployment/Service trong namespace app;
+- [x] Kiểm tra sync/health và từng Deployment/Service trong namespace app;
   đo lại Docker workloads và không làm xung đột public 80/443.
 
 **Done khi:** Argo CD hiện có đọc repo chung, Application app tự sync và mọi
