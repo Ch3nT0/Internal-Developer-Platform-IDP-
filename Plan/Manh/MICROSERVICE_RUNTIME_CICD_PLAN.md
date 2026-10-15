@@ -133,14 +133,14 @@ không đi vào wizard, source repo, GitOps repo, task output hoặc logs.
 | K01B | Ghép các runtime skeleton K01 thành app repo có danh sách service; GitOps manifests nhiều service theo `apps/<app>`; render/build/validate 1 và 2+ service | Done — [evidence](evidence/K01B.md) |
 | S01/K02 | Đổi template từ hai `publish:github` sang một app repo + ghi path trong shared GitOps repo; backend cố định shared repo | Done — [evidence](evidence/K02.md) |
 | S02/S03 | Provision secret, path reservation, collision/partial failure/retry contract mới | S02 Done — live scaffold xác nhận hai secrets, `IMAGE_CI_ENABLED` và bootstrap; S03 còn Doing |
-| K03 | CI build/push image riêng cho từng service, Docker Hub account chung, SHA tag/digest | Doing — live bootstrap đã push hai image; còn changed-service và failure evidence trong [K03](evidence/K03.md) |
+| K03 | CI build/push image riêng cho từng service, Docker Hub account chung, SHA tag/digest | Done — bootstrap hai service, selective `main` push, build/credential failures, redaction và healthy recovery đã chạy live; xem [K03](evidence/K03.md) |
 | K04 | Central updater có OIDC/path guard, ghi image đúng service vào shared GitOps repo | Todo |
 | K05 | Dùng K3s/Argo CD hiện có; một Application/namespace cho mỗi app, repo read credential chung | Todo |
 | K06 | E2E hai app, app nhiều service, auto-sync và rollback từng service | Todo |
 
 S01/K01 cũ có evidence chạy thật nhưng **chưa đạt acceptance mới**. K01B đã
 có [evidence local](evidence/K01B.md); K02 có [evidence live](evidence/K02.md).
-K03 chưa Done; K04–K06 chưa tick.
+K03 đã Done với evidence live; K04–K06 chưa tick.
 Repo `s01micro-mv637kae-gitops` được
 tạo khi thử phiên bản cũ là test artifact; không tự xóa hoặc đưa vào shared repo.
 

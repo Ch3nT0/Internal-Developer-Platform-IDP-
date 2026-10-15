@@ -65,7 +65,7 @@ S03-MICRO liên quan secret/CI/Argo tiếp tục trước K03–K06; không ch�
 
 ## K03 — Docker Hub image CI
 
-**Bị block bởi:** K01 và S02 của Thực.
+**Đã nghiệm thu live:** [evidence K03](evidence/K03.md). K01B và S02 đã đáp ứng.
 
 1. Build/test/push từng service trên primary branch với SHA tag và digest.
 2. Dùng scoped Docker Hub secrets theo S02, quyền workflow tối thiểu.

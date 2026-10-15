@@ -179,11 +179,11 @@ URL, GitOps commit/path và failure/retry state.
 
 - [x] Cấp Actions secrets sau khi app repo tồn tại và trước khi bật CI đầu tiên;
   workflow tự chạy khi push `main`, `workflow_dispatch` cho bootstrap.
-- [ ] Test/build từng service thay đổi; lần đầu build mọi service. Build/test
+- [x] Test/build từng service thay đổi; lần đầu build mọi service. Build/test
   lỗi không push image hoặc đề nghị update GitOps cho service lỗi.
 - [x] Push từng image dưới Docker Hub account chung theo
   `<account>/<app>-<service>:<source SHA>`, ghi digest thực; không dùng `latest`.
-- [ ] Giới hạn workflow permissions, token Docker Hub scope, concurrency; test
+- [x] Giới hạn workflow permissions, token Docker Hub scope, concurrency; test
   credential sai, service build lỗi và kiểm tra log không lộ secret.
 
 **Done khi:** push `main` sinh image/tag/digest đúng cho từng service; evidence
@@ -377,7 +377,7 @@ thống nhất của dự án; không phải các file đã tồn tại.
 | K01 | Done cho baseline cũ | Ba runtime build/test/health thành công, GitOps manifests dry-run hợp lệ: [evidence](evidence/K01.md). Chưa hỗ trợ app nhiều service/shared repo. |
 | K01B và kiến trúc shared GitOps | Done (local) | [Evidence](evidence/K01B.md): hai app render, ba image build/health và manifests dry-run. |
 | K02 app repo/shared path | Done (live) | [Evidence](evidence/K02.md): task hoàn tất, app repo private, shared path/commit và retry idempotent. |
-| K03 Docker Hub image CI | Doing | [Evidence](evidence/K03.md): workflow đa service đã render/validate local, có gate S02 và SHA/digest contract; còn thiếu run/push Docker Hub thật và failure evidence. |
+| K03 Docker Hub image CI | Done | [Evidence](evidence/K03.md): bootstrap hai service và push chọn riêng `api` đã tạo SHA tag/digest thật; build lỗi và credential sai đều dừng trước push, log scan không lộ secret, app đã phục hồi bằng run khỏe. |
 | Dependency Thực A03/A04 | Doing | Live central publication thành công; còn credential-failure matrix và direct API authorization nghiệm thu theo plan của Thực |
 
 Chỉ checkbox có bằng chứng đã chạy được đánh dấu. Các cấu hình sample trong
