@@ -1,9 +1,9 @@
 # S03-MICRO — retry and partial failure (2026-10-15)
 
 **Status:** Doing. Recovery is verified for the implemented app repository,
-GitOps reservation, secret provisioning and initial image dispatch phases.
-Catalog registration has not been failure-injected independently, and Argo CD
-Application creation does not exist until K05, so S03 is not marked Done.
+GitOps reservation, secret provisioning, initial image dispatch and catalog
+registration phases. Argo CD Application creation does not exist until K05, so
+S03 is not marked Done.
 
 ## State model and operator contract
 
@@ -14,7 +14,7 @@ Application creation does not exist until K05, so S03 is not marked Done.
 | App repository and secrets exist; initial image dispatch failed | Re-running secret provisioning replaces the same two fixed secret names, reconfirms metadata, keeps `IMAGE_CI_ENABLED=true`, and dispatches the immutable-SHA build again. | Fix GitHub Actions permission/indexing using the reported task ID, repository URL and phase; do not republish. No credential value is emitted. |
 | App repository exists; `apps/<app>` is absent | Reserve only the derived path. A non-fast-forward update rereads HEAD and retries without force push. | Read/create/ref failures report task ID, repository URL, path, phase and recovery action. Candidate commits do not move the branch. |
 | `apps/<app>` already exists | Identical content plus the repository-ID ownership marker returns `already-reserved` without a new commit. | Different/missing ownership or content is a collision; do not overwrite or delete it automatically. |
-| Catalog registration failed | The preceding repository, secrets/build dispatch and GitOps path remain visible in the task log/output; retry registration against the same `catalog-info.yaml` location. | Independent catalog failure injection remains open; do not claim this row verified yet. |
+| Catalog registration failed | The preceding repository, secrets/build dispatch and GitOps path remain unchanged. The custom action retries bounded catalog writes and descriptor reads against the fixed central app repository. | An exact existing location is reused as `already-registered`; the returned Component name and owner must still match the task. Direct calls with a foreign repo, unauthorized actor or mismatched entity fail closed. |
 | Argo Application creation failed | Future K05 flow must inspect the deterministic app/path/namespace and reuse only an exactly owned Application. | Blocked on K05 implementation. No Application was created or simulated for this evidence. |
 
 ## Controlled failure matrix
@@ -28,6 +28,9 @@ Application creation does not exist until K05, so S03 is not marked Done.
 | Shared GitOps ref moves concurrently | Candidate update receives 422, rereads HEAD and creates a new non-force commit. | Reservation succeeds from the fresh head. |
 | Shared GitOps ref update is forbidden | Branch remains unmoved; error identifies phase/path and candidate commit. | Restore central updater permission, then retry reservation. |
 | Existing GitOps path has foreign/different content | No commit is created and no content is changed. | Choose a different app name or resolve ownership manually. |
+| Catalog add/read fails temporarily | Bounded retry keeps the same resolved `catalog-info.yaml`; no preceding resource is recreated. | A later attempt returns `registered` and the verified Component entity ref. |
+| Catalog add succeeds but its response is lost | The action reinspects the exact URL location after retry exhaustion. | An exact location is reused as `already-registered`, then its descriptor identity and owner are verified. |
+| Catalog remains unavailable | Error contains task ID, phase and catalog location plus a retry instruction; upstream error bodies are omitted. | Restore catalog access and retry the failed step against the same published repository. |
 
 ## Redacted verification
 
@@ -41,11 +44,28 @@ shared GitOps render is present without per-app GitOps publication
 
 yarn test packages/backend/src/scaffolderCentralGithub.test.ts \
   packages/backend/src/scaffolderGithubSecrets.test.ts \
-  packages/backend/src/scaffolderSharedGitops.test.ts --runInBand --forceExit
-Test Suites: 9 passed, 9 total
-Tests:       144 passed, 144 total
+  packages/backend/src/scaffolderSharedGitops.test.ts \
+  packages/backend/src/scaffolderCatalogRegister.test.ts --runInBand --forceExit
+Test Suites: 16 passed, 16 total
+Tests:       224 passed, 224 total
+
+yarn tsc --pretty false
+Done
 ```
 
-The tests use synthetic tokens/secret values and assert that observables do not
-contain them. This file records secret names only. No credential or remote
-response body is included.
+The catalog suite injects transient add/read failures, an ambiguous lost add
+response, retry exhaustion, foreign repository input and a mismatched entity.
+The registration action accepts the `/blob/main` URL emitted by `publish:github`
+and resolves the descriptor to the catalog's `/tree/main/catalog-info.yaml` URL.
+It uses an in-memory CatalogService substitute, so no live catalog or remote
+repository was mutated. The broader existing suites use synthetic tokens/secret
+values and assert that observables do not contain them. This file records secret
+names only. No credential or remote response body is included.
+
+## Remaining K05 dependency
+
+Repository inspection found the cluster bootstrap AppProject contract but no
+backend action or generated `kind: Application` resource for an app. Therefore
+an Argo Application controlled failure/recovery test would simulate a lifecycle
+that is not implemented. S03 remains Doing until K05 creates the owned
+Application flow and verifies failure plus retry against the real cluster.

@@ -193,16 +193,16 @@ có workflow run, source SHA và Docker Hub results.
 
 **Dependencies:** K02 và K03.
 
-- [ ] Central updater giữ GitOps write credential ở backend; app workflow
+- [x] Central updater giữ GitOps write credential ở backend; app workflow
   không nhận token có thể sửa toàn bộ shared repo.
-- [ ] Xác thực GitHub Actions OIDC: issuer/signature/audience, repository ID,
+- [x] Xác thực GitHub Actions OIDC: issuer/signature/audience, repository ID,
   `main` ref và run/source SHA; map repo ID → app → service được phép.
-- [ ] Chỉ đổi image field trong
+- [x] Chỉ đổi image field trong
   `apps/<app>/services/<service>/deployment.yaml`; chặn path traversal,
   diff ngoài phạm vi và image không thuộc Docker Hub account chung.
-- [ ] Đối chiếu branch protection; tạo commit/PR theo policy, retry bounded
+- [x] Đối chiếu branch protection; tạo commit/PR theo policy, retry bounded
   trên HEAD mới nhất, không force-push hoặc làm mất cấu hình của app khác.
-- [ ] Chặn run cũ ghi đè image mới; test hai service/app update gần nhau,
+- [x] Chặn run cũ ghi đè image mới; test hai service/app update gần nhau,
   credential hết quyền, conflict và rollback một service.
 
 **Done khi:** image của đúng service đổi trong shared repo; file khác giữ nguyên,

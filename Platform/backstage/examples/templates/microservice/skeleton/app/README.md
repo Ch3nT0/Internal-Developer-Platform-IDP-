@@ -21,7 +21,10 @@ Pushes to `main` run `.github/workflows/ci.yaml`. The first push and manual
 `workflow_dispatch` build every service; later pushes build services changed
 under `services/<service>`. Each Dockerfile runs its runtime test stage before
 the workflow pushes `${{ values.dockerHubAccount }}/<app>-<service>:<commit SHA>`. The repository
-must have `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` Actions secrets before the
+then obtains a GitHub Actions OIDC token and asks the central GitOps updater to
+change only that service's Deployment image. The app repository receives no
+shared GitOps write token. The repository must have `DOCKERHUB_USERNAME` and
+`DOCKERHUB_TOKEN` Actions secrets before the
 workflow is enabled. The provisioning action sets the repository variable
 `IMAGE_CI_ENABLED=true` only after both secrets exist, then starts the initial
 manual run. Until then, push events create a skipped run and cannot log in or
