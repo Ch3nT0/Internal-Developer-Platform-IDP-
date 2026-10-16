@@ -40,13 +40,11 @@ AI Agents generating templates (`Software Templates` via Backstage Scaffolder) m
 
 ### 🌐 Blueprint B: Microservice Template
 *   **Target Topology:** A self-hosted **K3s** Kubernetes cluster on this server, managed via GitOps with ArgoCD.
-*   **Repository Footprint:** Creates exactly **two (2) separate GitHub Repositories**:
-    1.  `app-repo`: Contains application logic, source code, and application CI workflow.
-    2.  `gitops-repo`: Contains Kubernetes Manifest files (Kustomize/Helm/Raw YAMLs) mapping the desired state.
+*   **Repository Footprint (ADR 0004, accepted 2026-10-13):** Creates **one app repository per application**, with one or more `services/<service>` runtimes. A single centrally managed **shared GitOps repository** contains `apps/<app>` for all applications. Each app has its own namespace and Argo CD Application. See [ADR 0004](Platform/adr/0004-shared-gitops-multiservice-apps.md).
 *   **CI/CD Pipeline Sequence (GitHub Actions + ArgoCD):**
     1.  **Trigger:** Developer merges code into `app-repo`.
     2.  **Build & Publish:** Runner pulls code, builds the Docker image, and pushes it directly to **Docker Hub**.
-    3.  **State Manifest Mutation:** The workflow utilizes a repository dispatch/token to check out the separate `gitops-repo`, modifies the image tag value inside the deployment manifest to match the newly built image version, and commits/pushes the changes back to `gitops-repo`.
+    3.  **State Manifest Mutation:** The workflow authenticates with GitHub Actions OIDC to the central backend updater. The updater validates app/service identity and changes only its mapped image field in the shared GitOps repository. The GitOps write credential stays in the backend.
     4.  **Deployment (CD):** **ArgoCD** running actively inside the Kubernetes cluster detects the state change (Out of Sync) on the `gitops-repo`, automatically pulls down the latest image from Docker Hub, and safely synchronizes the deployment.
 
 ---

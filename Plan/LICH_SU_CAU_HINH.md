@@ -1,9 +1,9 @@
 # Các bước đã cấu hình của dự án IDP
 
-Tổng hợp ngày **2026-10-14** từ mã nguồn, lịch sử Git và các biên bản kiểm chứng
+Tổng hợp đến ngày **2026-10-16 (giờ Việt Nam)** từ mã nguồn, lịch sử Git và các biên bản kiểm chứng
 trong repository. Đây là **lịch sử những việc đã thực hiện**, không phải hướng dẫn
 cài mới đầy đủ. Các kết quả vận hành bên dưới là kết quả được ghi nhận ngày
-2026-10-12 đến 2026-10-13; tài liệu này không xác nhận trạng thái dịch vụ tại
+2026-10-12 đến 2026-10-15 theo ngày của từng hồ sơ; tài liệu này không xác nhận trạng thái dịch vụ tại
 thời điểm người đọc mở file. Không chép giá trị mật khẩu, token hoặc khóa vào tài liệu.
 
 ## 1. Khởi tạo phạm vi và kế hoạch — 2026-10-11
@@ -173,7 +173,7 @@ Commit tương ứng: `7a28dc5`.
 `0e54000`. K02 đã có bằng chứng live nhưng các bước Docker Hub, cập nhật image
 và Argo CD sync chưa được nghiệm thu.
 
-## Trạng thái tại điểm dừng của lịch sử này
+## Ảnh chụp tiến độ đến 2026-10-13
 
 - Checklist hoàn tất: **F01–F03, A01, K01, K01B, K02**. Phần S01-MICRO đã có
   nghiệm thu riêng, nhưng task S01 tổng vẫn mở vì monolithic chưa xong.
@@ -186,3 +186,62 @@ và Argo CD sync chưa được nghiệm thu.
 - Một số file cũ như [ROADMAP.md](ROADMAP.md), [LOCAL_SETUP.md](LOCAL_SETUP.md)
   và [Architecture.md](../Platform/Architecture.md) còn mô tả GitOps repo
   riêng cho từng app. Dùng ADR 0004 và TASKS.md khi tiếp tục triển khai.
+
+## 9. Hoàn thiện CI, GitOps updater và triển khai thử — 2026-10-14 đến 2026-10-15
+
+- S02 đã cấp hai Docker Hub Actions secrets trong backend và chỉ bật image CI
+  sau khi xác nhận đủ metadata; có bằng chứng scaffold/bootstrap thật.
+- K03 đã chạy build/push từng service, chỉ rebuild service thay đổi và ghi
+  SHA tag/digest. Build lỗi và token registry lỗi đã được thử và khôi phục.
+- K04 đã cập nhật image field trong repo GitOps chung bằng GitHub Actions OIDC;
+  token ghi GitOps ở backend. Cập nhật chọn lọc và rollback state GitOps đã thử.
+- S03-MICRO đã có evidence retry/collision/catalog recovery và Argo recovery.
+- K05 đã có hai service trong app `k03live-1014b` chạy `Synced Healthy` trên K3s;
+  repo deploy key chỉ đọc và Argo OIDC/default-deny đã được kiểm chứng một phần.
+  Task vẫn Doing vì còn registry creator bất biến và ma trận quyền admin/A/B.
+
+Bằng chứng: [S02](Thuc/evidence/S02.md), [K03](Manh/evidence/K03.md),
+[K04](Manh/evidence/K04.md), [K05](Manh/evidence/K05.md),
+[S03-MICRO](Manh/evidence/S03-MICRO.md). Các kết quả này thay thế trạng thái
+K03–K05 chưa triển khai trong ảnh chụp cũ, nhưng không hoàn tất K06/AI07.
+
+## 10. Bổ sung và triển khai phần việc Thực — 2026-10-15
+
+- Bổ sung OIDC resolver kiểm tra issuer/sub/email_verified, binding identity
+  bất biến, project registry và audit lưu database. Project mới được ghi nhận
+  creator từ backend; creator của app lịch sử không được tự suy từ email.
+- Bổ sung creator/task guard và permission policy default-deny; kiểm tra
+  credential GitHub có timeout và lỗi đã lược thông tin nhạy cảm.
+- Chuẩn bị AI Ops backend/UI, adapters có scope, local Ollama và incident
+  fixture; user đã chọn model cục bộ. Chưa nghiệm thu AI trên hai blueprint.
+- Tạo backup Backstage/Keycloak mode 600; restore thử Backstage vào database
+  tạm có 104 bảng sau khi thêm registry thành công. Script Keycloak groups mapper chạy idempotent,
+  giữ backup client riêng và xác minh bootstrap administrator membership.
+- Đã deploy Backstage mới, readiness pass; restart giữ registry hashes và số
+  bản ghi catalog/task/session. Backend 114 tests, tsc/lint/build và 4 browser
+  tests trên URL thật đều pass. Quét configured credential không có match.
+- Task thật tạo private repo `Ch3nT0/thuc-live-1015`, reserve shared GitOps path,
+  provision Docker Hub secrets và register catalog. Creator/task/repo ID được
+  lưu trong PostgreSQL. Chưa tạo Argo Application; trạng thái `access-pending`.
+- Model 3B timeout CPU; chuyển local 1.5B. Lần đầu bị log injection ảnh hưởng;
+  đã loại text tự do khỏi prompt, khóa evidence IDs và rerun fixture thành công
+  ở mức phát hiện triệu chứng; chưa đủ nguyên nhân gốc/bad deployment/infra.
+- Lệnh áp Argo RBAC runtime bị từ chối, giữ source patch và ghi chưa áp.
+  M04/K06 chưa có theo người dùng; AI07 tiếp tục chờ. Native tool SSO/ACL,
+  monitoring isolation, migration creator cũ và ma trận revoke/A/B còn mở.
+
+Chi tiết, lệnh kiểm tra và tiến độ runtime:
+[evidence theo từng task của Thực](Thuc/evidence/README.md).
+Contract và cách kiểm tra lại: [bàn giao Thực](Thuc/HANDOVER.md).
+Các task còn thiếu gate vẫn giữ trạng thái mở.
+
+## 11. Dọn phần kiểm thử và tách evidence — 2026-10-16
+
+- Theo yêu cầu người dùng, bỏ các file test mới, script evaluation/verification,
+  service `aiops-sample` và cấu hình Prometheus chỉ dành cho demo.
+- Giữ code chức năng identity/registry/authorization/AI Ops, Ollama/Loki thật
+  và các helper backup/deploy/Keycloak phục vụ vận hành.
+- Chuyển nhật ký tổng/JSON tạm thành các file evidence riêng A02, A03, A04,
+  S02, O02, AI01–AI07; giữ kết quả và giới hạn theo từng task như evidence Mạnh.
+- Kết quả 114 backend tests/4 browser tests là lịch sử trước khi dọn, không
+  phải số test hiện còn trong source. Không đóng thêm task vì việc dọn này.

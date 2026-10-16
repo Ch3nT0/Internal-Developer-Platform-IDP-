@@ -235,12 +235,14 @@ service healthy. Evidence gồm Application spec/status, revisions, pods/health.
 
 **Dependencies:** K04 và K05. **Mở khóa:** O01, O03 và AI07.
 
-- [ ] Tạo ít nhất hai app, trong đó một app có hai service khác runtime; xác
+- [x] Tạo ít nhất hai app, trong đó một app có hai service khác runtime; xác
   nhận một app repo mỗi app, một shared GitOps repo và namespace riêng mỗi app.
-- [ ] Push code `main` của một service: trace run → source SHA → Docker Hub
+- [x] Push code `main` của một service: trace run → source SHA → Docker Hub
   digest → GitOps commit/PR → Argo sync → pod image và `/health`.
-- [ ] Rollback riêng image service đó trong GitOps; service còn lại và app
-  khác giữ nguyên revision/health.
+- [x] Rollback riêng image service đó trong GitOps; service còn lại và app
+  khác giữ nguyên workload image, pod-template revision/generation và health. Với
+  mọi Application cùng theo dõi shared-repo `main`, Argo source revision toàn
+  cục được phép tiến lên dù path của app khác không đổi.
 - [ ] Register catalog component/owner và links app repo, shared GitOps path,
   CI run và Argo Application; lưu timestamps/diff đã che secret.
 

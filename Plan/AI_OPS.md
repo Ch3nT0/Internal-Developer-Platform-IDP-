@@ -1,5 +1,22 @@
 # Phase 6 — AI operations assistant
 
+## Implementation progress — updated 2026-10-16
+
+The user selected **local inference**. Backend adapters, creator/project registry,
+report ACL/retention and a declarative Operations page/entity tab have been
+deployed. Browser/API acceptance passed, including no-data reports without a
+model call. Private Ollama/Loki are runtime services; the isolated incident
+fixture and added test scripts/config have been removed after validation at
+the user's request. Recorded results remain in task-specific evidence;
+3B inference exceeded the CPU timeout. The 1.5B fixture rerun completed healthy,
+error+latency, missing and malicious-log cases after removing free text from
+model input. It identifies symptoms; full diagnosis/deployment coverage remains open.
+See [MVP contract](Thuc/AI_MVP_CONTRACT.md),
+[task evidence](Thuc/evidence/README.md), [evaluation results](Thuc/evidence/AI06.md),
+and [runtime runbook](../Platform/aiops/README.md).
+These are implementation results, not completion of AI01–AI07. M04 and K06
+remain unfinished dependencies, confirmed by the user; AI07 stays open.
+
 ## Purpose and MVP
 
 Help an operator answer: “Why is this application failing or slow, and what should I check next?”
@@ -10,12 +27,17 @@ The initial assistant runs when the user selects an application, environment, an
 
 Application/container → telemetry collection → log/metric stores → authorized Backstage backend adapters → model analysis → Backstage operations panel.
 
-Candidate stack: Prometheus for metrics, Loki for logs, and Grafana for source dashboards. This is a proposed choice, not an installed dependency. Their query interfaces support retrieving telemetry for a selected interval; verify deployed versions and authentication before implementation.
+The development stack uses Prometheus for metrics and a private Loki instance
+for fixture logs. Grafana remains the platform dashboard tool. Collection from
+delivered application templates and project isolation in native dashboards
+still require integration; existing services alone do not complete those gates.
 
 - [Prometheus querying documentation](https://prometheus.io/docs/prometheus/latest/querying/basics/)
 - [Loki HTTP API documentation](https://grafana.com/docs/loki/latest/reference/loki-http-api/)
 
-The AI provider is undecided. Keep model calls and credentials on the backend; select a provider after deciding where application logs may be sent and the budget. A separate agent service is optional; a backend module is enough for an initial bounded analysis workflow.
+Inference is local through Ollama; operational data is not sent to a hosted model API.
+Model calls stay on the backend. Selection and CPU budgets are recorded in the
+MVP contract. A backend module implements the initial bounded workflow.
 
 ## Required evidence
 
@@ -70,6 +92,10 @@ Include healthy-service, no-data, stale-data, misleading-log, and unauthorized-a
 - Hosted model API: backend calls a provider with its API credential. No local GPU is needed, but internet access, provider charges, and approval to send redacted telemetry externally are required. This adds an external service beyond GitHub and Docker Hub.
 - Local inference: self-host a model runtime such as Ollama with a supported local model. It exposes a local API without requiring a paid external AI API. CPU inference is possible; GPU acceleration is optional and useful for latency. Capacity depends on model size, quantization, context, and concurrent requests.
 
-For the strict self-hosted scope, evaluate local inference first. Measure available RAM/CPU/GPU before choosing a model. Limit inference concurrency and resource usage so analysis does not starve Docker applications, K3s, or monitoring. No hardware capacity has been verified yet. Do not train a model from scratch for the MVP.
+For this self-hosted scope, inference was tested on CPU with a 2-CPU/5-GiB
+container limit and one request at a time. The 3B model exceeded its initial
+timeout; results for the smaller model are in the implementation evidence.
+No GPU is assumed. Measure capacity again before changing concurrency or model
+size. Do not train a model from scratch for the MVP.
 
 References: [Ollama CPU/GPU support](https://registry.ollama.com/blog/windows-preview), [K3s runtimes](https://docs.k3s.io/).

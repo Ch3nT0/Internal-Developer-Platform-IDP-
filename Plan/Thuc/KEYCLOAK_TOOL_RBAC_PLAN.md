@@ -1,6 +1,7 @@
 # Kế hoạch Keycloak SSO và phân quyền các tool theo project
 
-**Trạng thái:** Planned — chưa triển khai. **Chủ trì:** Thực (identity/O02),
+**Trạng thái:** Doing — Backstage identity/registry/policy đang kiểm chứng;
+Argo OIDC đã có bằng chứng một phần, các tool còn lại chưa nghiệm thu. **Chủ trì:** Thực (identity/O02),
 Mạnh (Argo CD/K3s), người phụ trách monitoring và Vault cùng tích hợp.
 
 ## 1. Quy tắc truy cập đích
@@ -22,8 +23,8 @@ Mạnh (Argo CD/K3s), người phụ trách monitoring và Vault cùng tích h�
 
 ## 2. Hiện trạng và ranh giới bảo mật
 
-Realm `backstage` hiện chỉ khai báo client Backstage. Grafana, Vault và Argo CD
-đang dùng đăng nhập riêng; Prometheus/Alertmanager public dùng chung một Basic
+Realm `backstage` đã có client Backstage và Argo CD. Grafana và Vault
+chưa được nghiệm thu SSO; Prometheus/Alertmanager public dùng chung một Basic
 Auth tại Caddy. Một mật khẩu Basic Auth hoặc việc ẩn link trên portal không thể
 giới hạn dữ liệu theo project. Shared Prometheus hiện thu metrics hạ tầng chung;
 AppProject `demo` hiện cho phép namespace `demo-*`, chưa phải ranh giới riêng

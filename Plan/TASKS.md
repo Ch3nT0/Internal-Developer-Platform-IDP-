@@ -93,3 +93,40 @@ health checks passed for all three. K3s `kubectl kustomize` and dry-run accepted
 the Deployment/Service, and the public wizard selected Python and reached Review.
 See [K01 evidence](Manh/evidence/K01.md). Docker Hub push, GitOps image update
 and Argo CD sync remain K03–K05 and were not claimed by this K01 result.
+
+### Tiến độ triển khai Thực — 2026-10-15
+
+Hồ sơ kiểm tra: [evidence từng task của Thực](Thuc/evidence/README.md), gồm
+[A02](Thuc/evidence/A02.md), [A03](Thuc/evidence/A03.md),
+[A04](Thuc/evidence/A04.md), [S02](Thuc/evidence/S02.md),
+[O02](Thuc/evidence/O02.md), [AI01](Thuc/evidence/AI01.md) đến [AI07](Thuc/evidence/AI07.md).
+Đợt này bổ sung registry identity/project có audit và lưu DB, custom Keycloak
+resolver, creator/task guard, policy default-deny, GitHub credential/error
+handling, AI Ops backend/UI với model cục bộ và môi trường incident fixture.
+
+- Backend regression cuối: **10 suites, 114 tests pass**; TypeScript, lint và
+  frontend/backend/Docker build pass. **4 browser tests pass** trên URL thật
+  sau restart, gồm login/logout, unmapped denial, wizard và API/Operations.
+- App thử private `Ch3nT0/thuc-live-1015` đã tạo đúng central owner; audit
+  actor/task/time, immutable repo ID, Actions secret metadata và quét generated
+  files/task events đã được kiểm chứng. Registry còn `access-pending`.
+- Restart giữ nguyên registry hashes, catalog/task/session row counts. Backup
+  mới restore thử được **104 bảng**, không thay database live. Scan exact-value
+  credential ở source/frontend/runtime log có **0 match**.
+- Model local Qwen2.5 1.5B đã chạy fixture và vòng sửa prompt injection;
+  healthy/error+latency/missing/malicious-log có reports và health recovery 200.
+  Bad deploy/infra adapters và evaluation trên app template chưa hoàn tất.
+- Chi tiết bàn giao/config rollback: [HANDOVER](Thuc/HANDOVER.md). A02–A04,
+  O02 và AI01–AI07 chưa được đóng ở task tổng khi còn thiếu gate.
+- S02 hiện có evidence Docker Hub/microservice; phần SSH/monolithic chưa có
+  evidence tương ứng. S01/S03 và readiness tổng vẫn cần cả hai blueprint.
+- Argo RBAC mới chỉ có source patch: lệnh apply runtime bị từ chối. Native
+  tool/project isolation còn mở; AI07 chờ M04/K06 theo xác nhận người dùng.
+
+### Dọn code kiểm thử và tổ chức evidence — 2026-10-16
+
+Theo yêu cầu người dùng, gỡ các file test mới, fixture/service mô phỏng AI,
+scrape config demo và scripts nghiệm thu tạm; giữ code chức năng và helpers
+vận hành. Kết quả kiểm chứng cũ được ghi vào từng file task, không giữ bộ test
+mới để tái chạy. Số 114 backend/4 browser ở trên là kết quả trước khi dọn.
+Không tự đổi task đang Doing thành Done khi còn thiếu gate.

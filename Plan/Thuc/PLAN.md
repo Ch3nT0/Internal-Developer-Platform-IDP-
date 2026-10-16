@@ -1,5 +1,14 @@
 # Kế hoạch công việc chi tiết — Thực
 
+**Theo dõi triển khai hiện tại — cập nhật 2026-10-16:**
+[evidence theo từng task và phần còn mở](evidence/README.md).
+A02–A04 đã có identity/project registry và kiểm soát quyền chạy trên runtime;
+O02/AI01–AI06 có implementation và evidence kiểm chứng theo phạm vi hiện có.
+Lượt nghiệm thu trước dọn có 114 backend tests, 4 browser tests và restart/restore
+pass; code/config test mới đã gỡ theo yêu cầu. Xem thêm
+[bàn giao](HANDOVER.md). AI07 còn dependency M04/K06.
+Checkbox nghiệm thu tổng chỉ cập nhật khi đạt đầy đủ gate trong TASKS.md.
+
 Kế hoạch này triển khai từ [README.md](README.md), đối chiếu
 [TASKS.md](../TASKS.md) và [đầu vào môi trường](../LOCAL_SETUP.md).
 Thực sở hữu `A02–A04`, `S02`, `O02`
@@ -27,13 +36,13 @@ và `AI01–AI07`. Ưu tiên mở khóa hai template bằng A03/A04/S02. Checkbo
 
 **Đầu vào:** A01 hoàn tất, Keycloak realm/client và catalog hiện tại.
 
-- [ ] Kiểm tra token claims `sub`, username, email, groups và resolver đang
+- [x] Kiểm tra token claims `sub`, username, email, groups và resolver đang
   dùng; ghi cách xử lý claim thiếu/khác định dạng.
-- [ ] Chuẩn hóa `User`/`Group` entities và entity refs; ánh xạ developer vào
+- [x] Chuẩn hóa `User`/`Group` entities và entity refs; ánh xạ developer vào
   owner team hợp lệ, test nhóm nhiều thành viên/không có nhóm.
-- [ ] Chốt và enforce chính sách user không ánh xạ: từ chối, không tự cấp owner
+- [x] Chốt và enforce chính sách user không ánh xạ: từ chối, không tự cấp owner
   hoặc quyền mặc định.
-- [ ] Tạo audit record khi tạo app gồm actor entity ref, owner, task ID và
+- [x] Tạo audit record khi tạo app gồm actor entity ref, owner, task ID và
   timestamp; loại token/secret khỏi record.
 - [ ] Test user hợp lệ, unmapped, thiếu email/group, logout/session hết hạn
   và audit fields.
@@ -73,7 +82,7 @@ central account và failure cases có lỗi rõ, không lộ credential.
   không để lỗi thành publish sai account hoặc success giả.
 - [ ] Test anonymous `401`, no-permission `403`, wrong owner, direct API,
   valid user và token thiếu/hết hạn.
-- [ ] Rà frontend/task logs/generated contents không lộ publish credential;
+- [x] Rà frontend/task logs/generated contents không lộ publish credential;
   ghi permission decision/error contract cho hai template.
 
 **Done/evidence:** backend từ chối owner khác và caller trái quyền, kể cả
@@ -98,7 +107,7 @@ trong [kế hoạch của Mạnh](../Manh/MICROSERVICE_RUNTIME_CICD_PLAN.md).
 - [x] Bàn giao action ID, input/output schema, tên secret, mẫu placeholder,
   failure behavior và test result cho Thuận/Mạnh.
 
-**Tiến độ 2026-10-14:** Done — action backend
+**Tiến độ microservice 2026-10-14:** Done — action backend
 `portal:github:provision-actions-secrets` đã mã hóa bằng repository public key,
 cấp và kiểm tra metadata cho `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN`; 16 test S02 và
 TypeScript pass. Live API trên `Ch3nT0/k02micro-1013a` trả 204 và xác nhận hai
@@ -110,6 +119,10 @@ trên `main`, có retry hữu hạn. Task live
 [run `38586282447`](https://github.com/Ch3nT0/k03live-1014b/actions/runs/38586282447)
 đều được xác nhận. Xem [evidence S02](evidence/S02.md).
 
+**Rà soát phạm vi 2026-10-15:** bằng chứng trên xác nhận hai Docker Hub
+secrets cho microservice. Cấp SSH secrets cho monolithic cần contract/credential
+triển khai của Thuận và chưa được nghiệm thu bằng evidence này.
+
 **Done/evidence:** Actions secrets có sau scaffold; permission failure xử lý
 được và không có secret value trong task log hoặc output.
 
@@ -119,9 +132,9 @@ trên `main`, có retry hữu hạn. Task live
 Phần Keycloak SSO và quyền xem theo project cho Backstage, Vault, Grafana,
 Argo CD, Prometheus và Alertmanager có [kế hoạch riêng](KEYCLOAK_TOOL_RBAC_PLAN.md).
 
-- [ ] Cấu hình persistent database; kiểm tra migration, backup point và
+- [x] Cấu hình persistent database; kiểm tra migration, backup point và
   restart giữ catalog/task/session state cần thiết.
-- [ ] Chốt external URLs, TLS/proxy headers, callback URL và production
+- [x] Chốt external URLs, TLS/proxy headers, callback URL và production
   session secret; test login/logout qua URL ngoài thực tế.
 - [ ] Thay allow-all bằng role/group permission policy từ A02/A04;
   kiểm tra anonymous, user không quyền, authorized và direct backend requests.
@@ -130,9 +143,9 @@ Argo CD, Prometheus và Alertmanager có [kế hoạch riêng](KEYCLOAK_TOOL_RBA
   API và thu hồi quyền theo ma trận trong kế hoạch Keycloak tool RBAC.
 - [ ] Chỉ mở Prometheus/Alertmanager cho user khi có cách ly tenant đã kiểm
   thử; Basic Auth dùng chung hiện tại chỉ là đường admin tạm thời.
-- [ ] Viết backup/restore, credential rotation và config rollback; kiểm thử
+- [x] Viết backup/restore, credential rotation và config rollback; kiểm thử
   ít nhất restore/restart trên môi trường phù hợp.
-- [ ] Rà logs/config/repository để không lộ DB password, session secret,
+- [x] Rà logs/config/repository để không lộ DB password, session secret,
   GitHub token hoặc Keycloak credentials.
 - [ ] Bàn giao production auth/config baseline cho Thuận và Mạnh chạy O03.
 
@@ -144,12 +157,12 @@ Argo CD, Prometheus và Alertmanager có [kế hoạch riêng](KEYCLOAK_TOOL_RBA
 
 - [ ] Chọn sample app/môi trường, ba incident MVP: error spike, latency,
   bad deployment; ghi những nguyên nhân không hỗ trợ.
-- [ ] Chọn provider/model và timeout, context/token, tool-call và cost limits.
-- [ ] Chốt trường telemetry được gửi, redaction trước model, retention,
+- [x] Chọn provider/model và timeout, context/token, tool-call và cost limits.
+- [x] Chốt trường telemetry được gửi, redaction trước model, retention,
   audit, saved-report ACL và quy trình xóa dữ liệu.
-- [ ] Chốt on-demand/read-only: AI chỉ đọc qua adapters; remediation do
+- [x] Chốt on-demand/read-only: AI chỉ đọc qua adapters; remediation do
   operator thực hiện, không cấp deploy/restart/shell/mutation tools.
-- [ ] Vẽ architecture/data flow và lập acceptance/evaluation matrix với
+- [x] Vẽ architecture/data flow và lập acceptance/evaluation matrix với
   expected evidence, latency và failure handling.
 
 **Done/evidence:** phạm vi, data policy và giới hạn quyền được tài liệu hóa;
@@ -177,12 +190,12 @@ có deployment thật để kiểm chứng nguồn dữ liệu dự kiến.
 
 - [ ] Xây backend adapters cho metric summaries, recent errors, deployment
   history và events; trả source URL/query, timestamp và freshness.
-- [ ] Resolve entity → labels ở backend; không nhận label/service tùy ý từ UI.
+- [x] Resolve entity → labels ở backend; không nhận label/service tùy ý từ UI.
 - [ ] Authorize theo user, entity và environment; test cross-service/cross-env
   denial cả qua direct API.
-- [ ] Áp time window, row count, tool count, timeout và response-size limits;
+- [x] Áp time window, row count, tool count, timeout và response-size limits;
   trả truncation flags thay vì cắt dữ liệu âm thầm.
-- [ ] Redact credentials/PII theo AI01 trước khi dữ liệu tới model;
+- [x] Redact credentials/PII theo AI01 trước khi dữ liệu tới model;
   test timeout, source unavailable và dữ liệu rỗng.
 
 **Done/evidence:** caller trái quyền bị từ chối; evidence có source/timestamp,
@@ -192,11 +205,11 @@ limits và redaction hoạt động.
 
 **Dependency:** AI03.
 
-- [ ] Chốt report schema gồm observations, hypotheses, supporting evidence,
+- [x] Chốt report schema gồm observations, hypotheses, supporting evidence,
   uncertainty, missing data và recommended checks.
-- [ ] Liên kết từng nhận định với evidence thật; phân biệt measured fact và
+- [x] Liên kết từng nhận định với evidence thật; phân biệt measured fact và
   inference, tránh nguồn/certainty score tự dựng.
-- [ ] Xử lý log text như dữ liệu không tin cậy; test prompt injection từ log
+- [x] Xử lý log text như dữ liệu không tin cậy; test prompt injection từ log
   không đổi chỉ dẫn hệ thống hoặc gọi tool trái quyền.
 - [ ] Chỉ expose read adapters; giới hạn calls/budget, xử lý provider timeout,
   model error, data stale/conflicting và report parse failure.
@@ -210,14 +223,14 @@ không có mutation path.
 
 **Dependency:** AI04.
 
-- [ ] Đăng ký module theo New Frontend System và gắn vào component page.
-- [ ] Cho chọn service/environment/time window hợp quyền và nút Analyze;
+- [x] Đăng ký module theo New Frontend System và gắn vào component page.
+- [x] Cho chọn service/environment/time window hợp quyền và nút Analyze;
   gọi backend bằng identity hiện tại.
-- [ ] Hiện observations, hypotheses, evidence links, freshness, missing data
+- [x] Hiện observations, hypotheses, evidence links, freshness, missing data
   và recommended checks theo report schema.
 - [ ] Xử lý loading, empty, partial, denied, provider/backend error và
   saved-report ACL; không hiển thị report của user/service trái quyền.
-- [ ] Kiểm tra frontend bundle/network không chứa telemetry/model credential;
+- [x] Kiểm tra frontend bundle/network không chứa telemetry/model credential;
   test direct API không vượt quyền backend.
 
 **Done/evidence:** user hợp quyền phân tích component từ portal, người trái
@@ -231,9 +244,9 @@ quyền không xem được report/telemetry hoặc credential.
   cách phục hồi cho error spike, latency, bad deployment, restart/memory.
 - [ ] Chạy healthy, missing/stale data, malicious logs và cross-service
   denial; chỉ seed một incident mỗi lần, phục hồi health trước case sau.
-- [ ] Ghi expected/actual, evidence correctness, unsupported causes,
+- [x] Ghi expected/actual, evidence correctness, unsupported causes,
   false claims, response time, tool/model usage, chi phí và model config.
-- [ ] Sửa lỗi có owner rõ, rerun cùng fixture/revision mới và lưu kết quả cuối.
+- [x] Sửa lỗi có owner rõ, rerun cùng fixture/revision mới và lưu kết quả cuối.
 
 **Done/evidence:** evaluation matrix chỉ rõ case đạt/không đạt, bằng chứng,
 giới hạn và kết quả rerun; không khẳng định nguyên nhân khi thiếu dữ liệu.
@@ -264,7 +277,10 @@ manual remediation–recovery với cùng report schema.
 - [ ] Không token/secret/log nhạy cảm đi vào Git, frontend, prompt hoặc evidence.
 - [ ] Ghi limitations còn lại, cách rollback và người chịu trách nhiệm vận hành.
 
-## Tiến độ dependency S01-MICRO — 2026-10-13 (Asia/Bangkok)
+## Ảnh chụp dependency S01-MICRO — 2026-10-13 (Asia/Bangkok)
+
+Bảng dưới là lịch sử tại ngày 13/10; trạng thái hiện tại nằm ở đầu file và
+evidence theo từng task. `S02 Done` trong ảnh chụp chỉ áp dụng microservice Docker Hub.
 
 | Task | Trạng thái | Evidence và phần chưa nghiệm thu |
 | --- | --- | --- |
