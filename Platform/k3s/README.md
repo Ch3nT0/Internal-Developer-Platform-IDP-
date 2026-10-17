@@ -49,3 +49,33 @@ mount that file when running the app bootstrap. Configure Keycloak OIDC and
 Argo's default-deny policy with `configure-argocd-access.sh`; pass the client
 secret by protected file. Project reader groups must remain empty until the
 backend has an audited immutable `createdBySub` mapping.
+
+## Backstage Kubernetes status (read-only)
+
+From `END/Platform`, provision the dedicated observer and start Backstage with
+the observer override:
+
+```sh
+sh k3s/provision-backstage-kubernetes-observer.sh
+docker compose -f docker-compose.yml -f k3s/compose-backstage-kubernetes.yml up -d --build backstage
+```
+
+The script creates a ServiceAccount in `backstage-observer`, a ClusterRole with
+only Pod, Service, Deployment and ReplicaSet `get/list/watch`, and RoleBindings
+only in labelled `demo-<app>` namespaces. It verifies that the account cannot
+read Secrets or Argo CD Pods. Its token and the K3s CA are written under the
+ignored `.secrets` directory; do not print them or mount the cluster-admin
+kubeconfig into Backstage. Run the same override on later Compose updates.
+Re-run the script to refresh the local token copy or bind existing namespaces;
+rotating the Kubernetes Secret itself requires a planned delete/recreate and
+Backstage restart because configuration is read only at startup.
+`bootstrap-microservice-app.sh` adds the binding for newly created app
+namespaces after the observer exists.
+
+Generated catalog Components now declare a namespace and a selector for
+`app.kubernetes.io/part-of=<app>`. Existing app repositories need reviewed
+catalog descriptor updates before their live Components use this selector.
+Backstage's permission policy allows registered identities to read Kubernetes
+resources through catalog entities they can see and denies the generic
+Kubernetes proxy. Test the cross-project user A/B boundary before claiming O01
+complete.

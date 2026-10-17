@@ -265,6 +265,14 @@ không ảnh hưởng service/app khác.
 **Done khi:** developer tìm được owner, app repo, shared GitOps path, CI và trạng thái deployment
 của Microservice từ component page; empty/error/unauthorized states rõ ràng.
 
+**Trạng thái 2026-10-17:** Doing. Frontend và backend đã kết nối K3s qua
+ServiceAccount chỉ đọc giới hạn vào namespace app; request thử trong container
+đọc Pod app được, đọc Secret và namespace Argo CD bị 403. Renderer sinh bốn
+link cùng namespace/selector cho app mới. Hai descriptor PR còn cần review độc
+lập trước khi merge/refresh catalog; trạng thái UI live và ma trận user A/B
+chưa được nghiệm thu. Xem
+[evidence O01-MICRO](evidence/O01-MICRO.md).
+
 ## 11. O03-MICRO — E2E và failure paths Microservice
 
 **Dependencies:** K06 và O02 của Thực; không chờ M04 của Thuận.
@@ -278,12 +286,12 @@ của Microservice từ component page; empty/error/unauthorized states rõ ràn
   cho test, fixtures lỗi, checkpoint và cách phục hồi từng case.
 - [ ] O03.3: Chạy từng case trong bảng dưới trên môi trường test phù hợp;
   chỉ inject một lỗi mỗi lần để xác định nguyên nhân và khôi phục baseline.
-- [ ] O03.4: Ghi expected/actual, pass/fail, evidence, remediation và owner sửa.
+- [x] O03.4: Ghi expected/actual, pass/fail, evidence, remediation và owner sửa.
 - [ ] O03.5: Gửi lỗi đúng owner; sau khi sửa, rerun case và ghi revision mới.
 - [ ] O03.6: Scan task logs, CI logs và cả generated repositories để tìm
   token, private key, secret values; gồm file cấu hình và lịch sử commit liên quan.
   Kết quả scan chỉ ghi vị trí/loại phát hiện, không đưa giá trị secret vào report.
-- [ ] O03.7: Tổng hợp lỗi còn mở và ảnh hưởng; chỉ đóng O03-MICRO khi đạt acceptance
+- [x] O03.7: Tổng hợp lỗi còn mở và ảnh hưởng; chỉ đóng O03-MICRO khi đạt acceptance
   criteria, không dùng một lần chạy happy path thay cho failure matrix.
 
 ### Failure matrix tối thiểu
@@ -312,9 +320,22 @@ revision sửa; rerun result; timestamps`.
 case lỗi đã được rerun sau sửa, logs/generated files không chứa credentials.
 Bàn giao matrix và diagnostics cho O04-MICRO.
 
+**Trạng thái 2026-10-17:** Doing. Baseline hai Application vẫn `Synced Healthy`;
+failure Argo CD do path không tồn tại đã được inject/recover live và không đổi
+workload của hai app. Sáu suite failure contract chạy lại đạt 57/57 test. O02
+production auth vẫn Doing, private-image fixture và scan remote CI/task/generated
+repo còn thiếu, nên O03.1–O03.3/O03.5–O03.6 và tiêu chí Done chưa được đánh dấu.
+Xem [evidence O03-MICRO](evidence/O03-MICRO.md).
+
 ## 12. O04-MICRO — Runbook và demo
 
 **Dependency:** O03-MICRO.
+
+**Trạng thái 2026-10-17:** Doing (chuẩn bị). Runbook operator đã được tổng hợp
+tại [microservice-gitops-operations.md](../../Platform/k3s/runbooks/microservice-gitops-operations.md)
+và [evidence O04-MICRO](evidence/O04-MICRO.md) tách rõ evidence K02–K06 lịch sử
+với read-only checks chạy lại ngày 2026-10-17. Chưa đánh dấu checkbox: còn chờ
+O03-MICRO, một demo code-change/rollback mới và người khác chạy lại độc lập.
 
 - [ ] O04.1: Viết setup Microservice: đầu vào, credentials theo tên/scope,
   template registration, cách dùng wizard và kiểm tra app repo/shared GitOps path.
