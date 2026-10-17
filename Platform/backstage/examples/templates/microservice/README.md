@@ -7,6 +7,15 @@ list. The backend validates unique DNS-compatible names and derives the
 namespace, central GitHub owner, shared GitOps repository and Docker Hub image
 names from server-side configuration.
 
+The service named `api` is public by default; other services stay internal.
+Each service also has an HTTP exposure selector to override that default. Public
+routes are generated in the app's GitOps path and become available after K05
+bootstraps Argo CD, at `https://<portal-host>/apps/<app>/<service>/health`.
+The public proxy forwards `/apps/*` to Traefik, which strips the app/service
+prefix before forwarding to the ClusterIP Service. No per-app Caddy edit is
+needed. The ingress and middleware are owned by Argo CD, so they survive a
+cluster rebuild after the app is bootstrapped again.
+
 The template renders `gitops/apps/<app>/services/<service>` in its task
 workspace, publishes exactly one app repository, then asks the guarded backend
 action to provision the fixed Docker Hub secrets, enable the gated image CI and

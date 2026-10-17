@@ -9,18 +9,15 @@ not orphan workloads under a new Docker container ID. Apply
 `traefik-config.yaml` before recreating K3s so the packaged chart installs
 with the private NodePort configuration.
 
-The sample app uses `ingress-k03live-1014b.yaml` and the matching Caddy host
-`k03live-1014b.{$PUBLIC_TOOLS_DOMAIN}`. For another app, create its own Ingress
-host and Caddy route; keep the backend Service as ClusterIP. Verify with
-`kubectl get ingress -A` and `curl -I https://<app>.<PUBLIC_TOOLS_DOMAIN>/health`.
-The sample Ingress is stored as a cluster-operations manifest and is not yet
-part of the application's GitOps path. Reapply it with
-`kubectl apply -f k3s/ingress-k03live-1014b.yaml` after rebuilding the cluster.
-The second live app uses `ingress-thuc-live-1015.yaml` and Caddy host
-`thuc-live-1015.{$PUBLIC_TOOLS_DOMAIN}`. Its public API health URL is
-`https://thuc-live-1015.161.97.177.77.nip.io/health`; reapply its Ingress
-after rebuilding the cluster. Both hosts route through Caddy TLS to Traefik;
-the `k03live-1014b-worker` Service remains internal.
+New apps rendered by the Backstage multi-service template include their own
+Ingress and Traefik strip-prefix Middleware in the shared GitOps app path.
+The public proxy routes `/apps/*` on `PUBLIC_HOST` to Traefik. After K05
+bootstraps an app, its public services use
+`https://<PUBLIC_HOST>/apps/<app>/<service>/health`; `api` is public by
+default, other service names remain internal unless explicitly enabled in the
+wizard. The older `k03live-1014b` and `thuc-live-1015` deployments and their
+one-off hostname routes were removed; their GitHub repositories and shared
+GitOps history remain for comparison.
 
 The one-shot `argocd-bootstrap` service applies the exact Argo CD version in
 `docker-compose.yml`, then applies `argocd-project.yaml`. It is safe to rerun:

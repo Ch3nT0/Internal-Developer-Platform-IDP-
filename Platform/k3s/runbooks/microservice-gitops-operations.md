@@ -218,8 +218,9 @@ explicitly approved removal.
   O04 acceptance.
 - K05's ordinary creator/user-B/admin Argo authorization matrix is still open.
 - K06's catalog Argo links await independent PR review/merge and live refresh.
-- The sample ingress is cluster-operations configuration, not yet inside each
-  application's GitOps path.
+- Newly scaffolded apps render public routes inside their GitOps paths. The
+  older sample apps and their one-off Ingress resources have been removed from
+  the live cluster; their historical evidence remains below.
 - The backup procedure has no recorded isolated restore drill.
 
 Historical implementation and live-run evidence: [K02](../../../Plan/Manh/evidence/K02.md),
@@ -243,6 +244,28 @@ GitHub, Docker Hub, Kubernetes, credentials, or branch protection:
   `836386260ddc42df0ff69e2e7b7f06e1a3203b43`; the sibling worker and second
   app retained their previously documented immutable SHA tags.
 
-These checks confirm the current baseline only. They do not substitute for a
-new O04 code-change demo, destructive restore test, O03 matrix, or independent
-operator rerun.
+These checks recorded the baseline before the teardown below. They do not
+substitute for a new O04 code-change demo, destructive restore test, O03
+matrix, or independent operator rerun.
+
+## Public-route retest and sample teardown on 2026-10-17
+
+- Removed the `k03live-1014b` and `thuc-live-1015` Argo Applications with
+  their resource finalizers, AppProjects, and `demo-*` namespaces. Removed their
+  one-off Caddy host routes and ingress manifests. Their GitHub repositories
+  and shared GitOps history were retained.
+- Rendered a fresh `orders` fixture with the new multi-service action. Its
+  `api` service generated a Service, Deployment, Ingress, and Traefik
+  strip-prefix Middleware; its `worker` service generated no public route.
+  `kubectl kustomize` accepted the generated API path.
+- In temporary namespace `demo-orders`, applied the generated API resources
+  with the previously verified `k03live-1014b-api` image in place of the
+  bootstrap placeholder. The Deployment became Available and
+  `https://161.97.177.77/apps/orders/api/health` returned HTTP 200 through
+  Caddy and Traefik. Deleted the temporary namespace afterward.
+- Final read-only check found no Argo Applications or namespaces/Ingresses for
+  either old app or `orders`; the portal root returned HTTP 200.
+
+This retest proves generated ingress routing on the live cluster. It does not
+exercise publication of a new GitHub repository, Docker Hub CI, or the K05
+Argo bootstrap for a new app.
