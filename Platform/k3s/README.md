@@ -16,6 +16,11 @@ host and Caddy route; keep the backend Service as ClusterIP. Verify with
 The sample Ingress is stored as a cluster-operations manifest and is not yet
 part of the application's GitOps path. Reapply it with
 `kubectl apply -f k3s/ingress-k03live-1014b.yaml` after rebuilding the cluster.
+The second live app uses `ingress-thuc-live-1015.yaml` and Caddy host
+`thuc-live-1015.{$PUBLIC_TOOLS_DOMAIN}`. Its public API health URL is
+`https://thuc-live-1015.161.97.177.77.nip.io/health`; reapply its Ingress
+after rebuilding the cluster. Both hosts route through Caddy TLS to Traefik;
+the `k03live-1014b-worker` Service remains internal.
 
 The one-shot `argocd-bootstrap` service applies the exact Argo CD version in
 `docker-compose.yml`, then applies `argocd-project.yaml`. It is safe to rerun:
