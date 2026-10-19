@@ -7,7 +7,10 @@ forwards app hostnames to Traefik. The API and Argo CD NodePort are published
 on loopback only. The node name is fixed as `k3s` so a Compose recreation does
 not orphan workloads under a new Docker container ID. Apply
 `traefik-config.yaml` before recreating K3s so the packaged chart installs
-with the private NodePort configuration.
+with the private NodePort configuration. That config also publishes the Caddy
+host IP as Traefik's Ingress status endpoint; without it, the intentional
+NodePort Service has no load-balancer address and Argo leaves otherwise healthy
+Ingress applications in `Progressing`.
 
 New apps rendered by the Backstage multi-service template include their own
 Ingress and Traefik strip-prefix Middleware in the shared GitOps app path.
@@ -50,7 +53,34 @@ Create the shared repository's read-only SSH deploy key with
 mount that file when running the app bootstrap. Configure Keycloak OIDC and
 Argo's default-deny policy with `configure-argocd-access.sh`; pass the client
 secret by protected file. Project reader groups must remain empty until the
-backend has an audited immutable `createdBySub` mapping.
+backend has an audited immutable `createdBySub` mapping. Export the matching
+full project record from the authenticated registry to a mode-0600 file and
+pass it as `PORTAL_PROJECT_RECORD_FILE` to
+`provision-argocd-project-reader.sh`. The provisioner verifies its app, issuer,
+state and immutable Keycloak UUID before changing membership. Supply the
+Keycloak operator password only through a mode-0600
+`KEYCLOAK_ADMIN_PASSWORD_FILE`.
+
+For an operator on this Compose host, export one record without displaying its
+JSON. Validate `APP` first, source the protected Compose environment, and pipe
+the single registry row directly into an ignored file:
+
+```bash
+set -euo pipefail
+APP=<app>
+printf %s "$APP" | grep -Eq '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'
+set -a; . ./.env; set +a
+umask 077
+docker compose exec -T postgres psql -X -qAt -U "$POSTGRES_USER" \
+  -d backstage -v ON_ERROR_STOP=1 \
+  -c "copy (select data from \"portal-registry\".portal_projects where app_name = '$APP') to stdout" \
+  | jq -ce --arg app "$APP" 'select(.appName == $app)' \
+  | install -m 600 /dev/stdin ".secrets/$APP-project.json"
+test "$(wc -l < ".secrets/$APP-project.json")" -eq 1
+```
+
+Run this only after the app name has passed the shown DNS-label validation;
+the output stays in `.secrets` and must not be copied into logs or evidence.
 
 ## Backstage Kubernetes status (read-only)
 
@@ -68,6 +98,9 @@ only in labelled `demo-<app>` namespaces. It verifies that the account cannot
 read Secrets or Argo CD Pods. Its token and the K3s CA are written under the
 ignored `.secrets` directory; do not print them or mount the cluster-admin
 kubeconfig into Backstage. Run the same override on later Compose updates.
+A base-file-only recreate drops the Kubernetes config and observer mounts,
+causing `/api/kubernetes/clusters` to return 404. Rerun the two-file Compose
+command above and wait for readiness to recover.
 Re-run the script to refresh the local token copy or bind existing namespaces;
 rotating the Kubernetes Secret itself requires a planned delete/recreate and
 Backstage restart because configuration is read only at startup.

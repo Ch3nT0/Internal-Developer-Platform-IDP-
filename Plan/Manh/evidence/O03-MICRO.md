@@ -1,9 +1,11 @@
 # O03-MICRO evidence — E2E and failure paths
 
-**Run date:** 2026-10-17 UTC. **Status:** Doing. The bounded Argo CD failure
-and recovery case passed live, and six focused backend suites passed locally.
-O02 production authorization remains open, so the identity/credential cases
-and the complete leakage scan are not claimed.
+**Run dates:** 2026-10-17 and 2026-10-19 UTC. **Status:** Doing. The bounded
+Argo CD failure and recovery case passed live on 17 October. On 19 October the
+current isolated app was healthy, eight focused backend suites passed, and
+value-free scans covered generated-repository histories, selected CI logs,
+scaffolder records, and runtime logs. O02 production authorization and the K06
+descriptor review remain open, so O03 is not complete.
 
 ## Baseline and test boundary
 
@@ -21,6 +23,15 @@ digest, shared-GitOps commit, Argo reconciliation, `/health`, and isolated
 rollback all passed. This run did not modify repositories, credentials, branch
 protection, images, or namespaces.
 
+The two Applications above were removed later on 17 October and remain only as
+historical failure/recovery evidence. The current read-only baseline on 19
+October was Application `k05-rbac-1019a`, path `apps/k05-rbac-1019a`, GitOps
+revision `ad90bce34867a44d1c64e4e6eb2ead350bbfb056`, `Synced Healthy`, with its
+API Deployment 1/1 Ready and Available on immutable source SHA
+`2712df40d188c03f0588f610498e5344fcd5ddbe`. An unauthenticated direct catalog
+lookup returned HTTP 401 and Backstage readiness returned HTTP 200. No live
+resource was changed for this rerun.
+
 Thực's [O02 evidence](../../Thuc/evidence/O02.md) still reports `Doing` because
 the runtime user A/B/revoke matrix and native-tool ACL work are incomplete.
 O03 therefore cannot honestly accept production auth/config or execute the
@@ -29,11 +40,14 @@ identity matrix yet.
 
 ## Repeatable focused verification
 
-From `Platform/backstage`, the following bounded command passed with exit 0:
+On 19 October the matrix was expanded to the central-publish and GitOps-render
+boundaries. This bounded command passed with exit 0:
 
 ```text
 CI=true yarn workspace backend test --runInBand --forceExit \
+  src/scaffolderCentralGithub.test.ts \
   src/scaffolderMicroserviceApp.test.ts \
+  src/scaffolderMicroserviceGitops.test.ts \
   src/scaffolderSharedGitops.test.ts \
   src/scaffolderGithubSecrets.test.ts \
   src/scaffolderCatalogRegister.test.ts \
@@ -41,12 +55,13 @@ CI=true yarn workspace backend test --runInBand --forceExit \
   src/permissionPolicy.test.ts
 ```
 
-Result: 6 suites, 57 tests, 0 failures in 6.627 seconds. The suites exercise
-existing-target refusal, ownership collision, idempotent retry, non-fast-forward
-retry, secret confirmation/timeout/partial success, catalog retry/exhaustion,
-stale and foreign image rejection, lost GitOps write permission, and anonymous,
-guest, or unowned task denial. These are repeatable local contract tests; they
-do not replace the pending production identity and credential cases.
+Result: 8 suites, 89 tests, 0 failures in 12.404 seconds. The suites exercise
+authenticated actor/group authorization, unknown/guest/unowned denial, direct
+owner/repository injection, existing-target refusal, ownership collision,
+idempotent and non-fast-forward retry, secret confirmation/timeout/partial
+success, catalog retry/exhaustion, build/render isolation, stale/foreign image
+rejection, and lost GitOps write permission. These local contract tests do not
+replace the pending controlled live credential cases.
 
 ## Live Argo CD failure and recovery
 
@@ -78,19 +93,19 @@ passes.
 
 | ID | Case / fixture | Expected | Actual and evidence | Result | Remediation / owner |
 | --- | --- | --- | --- | --- | --- |
-| O03-01 | Authorized user / K06 app | One app repo, shared path, multi-service build and healthy deploy | K06 live trace passed; live health reconfirmed at `02:02:29Z` | Pass (live happy path) | Mạnh; no open remediation |
-| O03-02 | Unauthorized user | Backend denies and creates nothing | Unit policy denial passed; O02 has no complete runtime user A/B matrix | Blocked for live | Thực completes O02 identities, then Mạnh reruns |
-| O03-03 | Wrong owner/direct request | Reject before publish outside central owner | Owner/actor guards passed locally; production direct-API case remains open in A04/O02 | Pass (local), live open | Thực owns production auth boundary |
+| O03-01 | Authorized user / K06 app | One app repo, shared path, build and healthy deploy | K06 trace passed historically; current `k05-rbac-1019a` baseline is `Synced Healthy`, API 1/1 | Pass (live happy path) | Mạnh; K06 descriptor PR 1 still needs independent review |
+| O03-02 | Unauthorized user | Backend denies and creates nothing | Unauthenticated direct catalog lookup returned 401; authenticated unrelated user B received non-disclosing 404 in the O01 run; task policy denials reran locally | Pass for available boundaries; O02 gate open | Thực completes the broader O02 revoke/native-tool matrix |
+| O03-03 | Wrong owner/direct request | Reject before publish outside central owner | Authenticated actor/group and direct owner/repository injection guards passed; no GitHub call/write occurred | Pass (isolated), live credential case open | Thực owns production auth boundary |
 | O03-04 | Expired central credential | Redacted step error plus partial-resource report | Timeout/redaction contracts passed; real credential was not revoked or altered | Blocked for live | Thực supplies controlled credential fixture |
-| O03-05 | Existing app repo/path | Idempotent exact retry; reject foreign ownership without overwrite | Render-target and shared-path collision tests passed | Pass (local) | Mạnh; repeat live only with dedicated fixture names |
-| O03-06 | Shared-path reserve conflict/retry | Retry from fresh HEAD, no duplicate/loss | Non-fast-forward and unchanged-ref contracts passed | Pass (local) | Mạnh; no force push permitted |
+| O03-05 | Existing app repo/path | Idempotent exact retry; reject foreign ownership without overwrite | Exact-owner repo reuse, foreign-owner refusal, render-target refusal, identical path retry and foreign path collision passed with zero unauthorized writes | Pass (isolated) | Mạnh; retain isolated fixture unless a disposable live repository is required |
+| O03-06 | Shared-path reserve conflict/retry | Retry from fresh HEAD, no duplicate/loss | Non-fast-forward retry used the new head; unchanged-ref failure remained explicit | Pass (isolated) | Mạnh; no force push permitted |
 | O03-07 | Secret API failure | Stop CI, report phase/recovery, no false completion | Missing confirmation, timeout, dispatch exhaustion, and safe rerun passed | Pass (local), live open | Thực owns controlled live credential/API fixture |
-| O03-08 | Catalog registration failure | Preserve created resources and allow idempotent registration retry | Temporary failure, response-loss recovery, exhaustion, and exact-location reuse passed | Pass (local) | Mạnh; live rerun awaits catalog/descriptor PR flow |
+| O03-08 | Catalog registration failure | Preserve created resources and allow idempotent registration retry | Temporary failure, response-loss recovery, exhaustion, exact-location reuse, arbitrary-target denial and owner mismatch passed | Pass (isolated) | Mạnh; descriptor PR 1 remains independently review-gated |
 | O03-09 | Build failure | Do not publish/deploy failed image; healthy version remains | K03 recorded controlled live build failure and recovery; live workloads remain healthy | Pass (historical live + baseline rerun) | Mạnh; no open remediation |
 | O03-10 | GitOps conflict/concurrent update | Bounded fresh-HEAD retry, scoped image diff, never force-push | Updater and shared-path conflict/isolation tests passed | Pass (local) | Mạnh |
 | O03-11 | Private-image pull failure | Diagnostic event, corrected access, healthy rollout | Images in this baseline are public; no private pull fixture was injected | Blocked | Mạnh/Thực must provide a disposable private-image fixture |
 | O03-12 | Argo sync failure | Revision/resource diagnostic and verified recovery | Live missing-path injection produced `ComparisonError`; recovered in 7 seconds with both app snapshots unchanged | Pass (live) | Mạnh; recovery is restore path and reconcile |
-| O03-13 | Credential leakage | No credential in logs or generated repositories | Bounded scans below found no high-confidence runtime hit; remote generated-repo/CI/task-log coverage is incomplete | Partial, open | Each source owner; finish after O02 supplies read access |
+| O03-13 | Credential leakage | No credential in logs or generated repositories | Zero high-confidence hits across runtime logs, 76 unique blobs from four repository histories, 14 files from three CI runs, and 304 scaffolder events/eight tasks | Partial, open | Each source owner; exact-value coverage and CI-run inventory confirmation remain |
 
 ## Leakage scan and limits
 
@@ -109,6 +124,26 @@ value scan. Remote generated app repositories, GitHub Actions logs, historical
 scaffolder task logs, and real credential-value comparison were not available
 without consuming protected credentials, so O03.6 and O03-13 remain open.
 
+On 19 October, read-only authenticated scans closed most of that coverage gap
+without printing file contents or matched values:
+
+- all commits returned for `k05-rbac-1019a`, `k03live-1014b`,
+  `thuc-live-1015`, and `platform-gitops` were traversed: 23 commits and 76
+  unique blobs, with zero high-confidence token/private-key/bearer/credential
+  assignment matches;
+- CI runs `39185864518`, `38926536344`, and `38586282447` contributed 14 log
+  files, with zero high-confidence matches;
+- the scaffolder database contributed 304 task events and eight task records;
+  the scan excluded the intentional secret-storage column and found zero
+  high-confidence matches in logs/spec/state/workspace;
+- current Backstage and prior-24-hour Argo CD logs again had zero
+  high-confidence matches.
+
+These checks are regex based. They do not prove every arbitrary secret format
+is absent, and only the three CI runs tied to recorded K03/K06/O01 paths were
+scanned. O03.6 therefore remains open pending exact-value comparison inside a
+non-printing scanner and confirmation that no additional relevant run exists.
+
 ## Open acceptance work
 
 - Receive O02's completed production auth/config baseline and two ordinary
@@ -117,8 +152,8 @@ without consuming protected credentials, so O03.6 and O03-13 remain open.
   fixture without changing the production credential.
 - Exercise private-image pull denial only on a disposable workload, restore
   access, and verify rollout health.
-- Scan the two generated app repositories, relevant GitHub Actions/task logs,
-  and their histories using read-only access; report only type and location.
+- Complete exact-value, non-printing comparison for the protected credential
+  set and confirm the selected CI-run inventory is exhaustive.
 - Rerun every case whose implementation changes and record the fixing revision.
 
 O03-MICRO stays `Doing`; O04-MICRO is not unlocked by this partial matrix.

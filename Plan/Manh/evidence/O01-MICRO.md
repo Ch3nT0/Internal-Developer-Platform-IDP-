@@ -85,3 +85,115 @@ After an independent reviewer approves and merges both descriptor PRs:
 
 Until those checks run against the live portal, O01.1–O01.4 and the overall
 O01-MICRO acceptance criterion remain open.
+
+## 2026-10-19 fresh Component audit
+
+The authenticated `k05-rbac-1019a` scaffold supplied a fresh live Component,
+so O01 was rechecked without relying on the removed historical K06 workloads.
+The catalog entity has the expected group owner, private app repository,
+shared GitOps path, repository Actions link, Kubernetes namespace and workload
+selector. Successful CI run
+[`39185864518`](https://github.com/Ch3nT0/k05-rbac-1019a/actions/runs/39185864518)
+is the run-specific build evidence; the Component's “Build workflow” link
+correctly points to the repository Actions page and does not claim to represent
+that single run. Argo reported the matching Application `Synced Healthy`, its
+Deployment 1/1 Available, and the public health route returned HTTP 200.
+
+The fresh audit exposed a configuration gap: the Component's fourth link used
+`argocd.example.test`, although the deployment has a configured public Argo
+URL. `docker-compose.yml` now passes `ARGOCD_PUBLIC_URL` into Backstage. The
+recreated service became ready, and the configured public Argo base returned
+HTTP 200. The existing live descriptor cannot change through a local catalog
+mutation; protected
+[`k05-rbac-1019a` PR 1](https://github.com/Ch3nT0/k05-rbac-1019a/pull/1)
+changes only that URL (+1/-1). It remains open with zero reviews because
+`main` requires an independent approval. No protection setting was changed.
+
+O01.1 is therefore verified except for the corrected live Argo link. O01.2
+has the runtime configuration fix but still needs the protected descriptor
+merge and catalog refresh. The healthy, no-data, backend-error and authenticated
+cross-user states are now evidenced below, together with the final rendered
+error and credential-leakage review.
+
+### Authenticated UI and state matrix
+
+Fresh headless OIDC sessions on 2026-10-19 used creator A, unrelated user B
+and the platform admin. The run stored no screenshot or browser state and did
+not print passwords, tokens, authorization/callback URLs, or API bodies.
+
+| Case | Live UI/API result | Result |
+| --- | --- | --- |
+| Creator A, normal Component | Component metadata rendered; after restoring the Kubernetes deployment overlay, cluster and entity-resource requests returned 200 and the tab reported no pod errors. | Pass, except the live Argo href is still the pre-PR fallback. |
+| Admin, normal Component | The same catalog, cluster and entity-resource requests returned 200. | Pass, with the same Argo-link blocker. |
+| Unrelated user B | Direct Component lookup returned 404; no project links or Kubernetes content rendered. This is the portal's non-disclosing denial. | Pass. |
+| No resources | An authenticated controlled response with an empty Kubernetes item list rendered the explicit no-resources state. | Pass. |
+| Backend unavailable | After deploying the local content override, an authenticated creator-A session intercepted the Kubernetes request with a controlled 503. The tab showed “Deployment status is temporarily unavailable” and “Reload this page to retry”, and did not render the injected secret marker. Exactly one Kubernetes request was intercepted. | Pass. |
+
+The first normal-state run found that a base-file-only Backstage recreate had
+removed `app-config.kubernetes.yaml` and both observer mounts. Authenticated
+cluster-list requests consequently returned 404 even though the plugin was in
+the image. Recreating Backstage with both `docker-compose.yml` and
+`k3s/compose-backstage-kubernetes.yml` restored the mounts and changed the
+creator/admin cluster and resource requests to 200. The required two-file
+command and 404 recovery symptom are now explicit in the Kubernetes README and
+operator runbook.
+
+The app now overrides the Kubernetes plugin's existing
+`entity-content:kubernetes/kubernetes` extension with a local loader. The local
+content calls `useKubernetesObjects` once, preserves the plugin's resource and
+pod-error rendering, and replaces raw request failures with separate safe
+permission and temporary-unavailability messages. Focused tests cover empty,
+401, 403 and 503-like errors, including suppression of secret-bearing upstream
+text.
+
+Rendered overview text, link labels, the empty state and controlled error
+surface were scanned for bearer/token/password markers; none appeared. Link
+destinations contained no query credentials. Repository, GitOps and Actions
+destinations are correct. The Argo destination remains wrong until protected
+PR 1 receives independent approval, merges, and the catalog is refreshed.
+O01.3 and O01.4 are complete. O01 remains **Doing** because O01.1/O01.2 still
+require the reviewed Argo link.
+
+### Safe error UI validation (2026-10-19)
+
+The Backstage service was rebuilt and recreated with both Compose files, then
+reached healthy status. The validation did not print credentials, tokens,
+authorization/callback URLs or API bodies, and screenshots, traces and video
+were disabled.
+
+| Check | Result |
+| --- | --- |
+| `yarn workspace app test --watch=false --runInBand SafeKubernetesContent.test.tsx` | 4/4 passed |
+| `yarn workspace app tsc --noEmit` | passed |
+| `yarn workspace app build` | passed |
+| Compose image build (includes repository-wide `yarn tsc` and backend/app production build) | passed; service recreated with Kubernetes overlay and became healthy |
+| Fresh creator-A OIDC browser session with one controlled Kubernetes 503 | passed in 7.2s; actionable retry text rendered, injected secret marker absent, exactly one Kubernetes request observed |
+| `git diff --check` | passed |
+
+The only remaining acceptance blocker is protected
+[`k05-rbac-1019a` PR 1](https://github.com/Ch3nT0/k05-rbac-1019a/pull/1):
+it still requires independent review, merge and catalog refresh before the live
+Argo link can be accepted. This work did not approve, merge, or change branch
+protection.
+
+### Legacy Component without namespace metadata (2026-10-19)
+
+Opening the Kubernetes tab of `k02micro-1013a` produced four 403 errors for
+Pods, Services, Deployments and ReplicaSets. Backstage logs showed that this
+older catalog entry caused cluster-scope list requests. The observer
+ServiceAccount deliberately has read access only to approved app namespaces;
+the old app also has no current `demo-k02micro-1013a` namespace or Argo
+Application. The current template already emits both namespace and label
+selector annotations for new apps.
+
+The local Kubernetes content now checks for
+`backstage.io/kubernetes-namespace` and
+`backstage.io/kubernetes-label-selector` before using the resource hook. For a
+legacy entry missing either annotation, it displays an actionable
+"Kubernetes status is not configured" state and makes no cluster-wide request.
+It does not expand the observer's RBAC. Focused tests passed 5/5, including a
+no-request assertion for `k02micro-1013a`; app TypeScript and the rebuilt
+Backstage image passed, and the service became healthy. A fresh Keycloak
+browser session on the public portal showed that state with zero Kubernetes
+resource requests (1/1 live check passed). The temporary browser harness was
+removed after validation; no browser state or credentials were retained.

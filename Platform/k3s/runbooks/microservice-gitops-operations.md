@@ -6,18 +6,21 @@ CD Application in `demo-<app>`. Run commands from `END/Platform`. Replace the
 examples in angle brackets; never paste secret values, kubeconfig contents, or
 private keys into a terminal transcript or evidence file.
 
-The live evidence linked at the end records earlier acceptance runs. A command
-in this document is an operator procedure, not proof that it was run today.
-The dated rerun section states the read-only checks that were actually repeated.
+The live evidence linked at the end records earlier acceptance runs. Commands
+labelled **verified 2026-10-19** were repeated without changing external state.
+Commands labelled **procedure only** were syntax-reviewed but were not executed
+because they provision, change, stop, restore, or delete resources. Do not treat
+an unlabelled historical example as proof of a current run.
 
 ## Access and credential boundaries
 
 | Credential | Holder and minimum scope | Must not appear in |
 | --- | --- | --- |
-| GitHub integration token | Backstage backend; create/read the fixed central owner's app repositories | Wizard input, generated repo, task output |
-| Shared GitOps token | Backstage central updater; write the configured shared repo and branch | App Actions secrets or generated workflow |
-| Docker Hub token | Backstage during provisioning, then app repo Actions secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`; push only the central image namespace | GitOps repository and evidence |
-| GitOps deploy key | Argo CD repository Secret; read-only for the single shared repository | App repository, command arguments, evidence |
+| `GITHUB_TOKEN` | Backstage backend; classic PAT `repo` and `workflow` scopes for the fixed central owner, including repository creation, Actions-secret provisioning and workflow publication | Wizard input, generated repo, task output |
+| `GITHUB_SHARED_GITOPS_TOKEN` | Backstage central updater; contents read/write only for the configured shared repo and branch, plus PR permission if branch policy requires PRs | App Actions secrets or generated workflow |
+| `DOCKERHUB_TOKEN` | Backstage during provisioning, then app repo Actions secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`; push only the central image namespace | GitOps repository and evidence |
+| `GITHUB_API_TOKEN` / `GITOPS_REPO_PASSWORD` | Protected operator environment; repository-key administration / read-only GitHub API preflight for the one shared repository | Arguments, Git, evidence |
+| Argo deploy key | Argo CD repository Secret; read-only for the single shared repository; private half passed by `ARGO_REPO_SSH_PRIVATE_KEY_FILE` | App repository, command arguments, evidence |
 | Kubeconfig | `doan-idp_k3s-config` volume; cluster administrator material | Git, screenshots, task output |
 
 The app workflow authenticates to the central updater with GitHub Actions OIDC.
@@ -29,6 +32,8 @@ process, but must not print or copy their values.
 
 1. Confirm the checked-out configuration and service state without rendering
    the Compose environment:
+
+   **Verified 2026-10-19 (read-only):**
 
    ```sh
    git status --short
@@ -43,15 +48,32 @@ process, but must not print or copy their values.
    Confirm the backend URLs and OIDC audience match the deployed public URL.
    Do not use `docker compose config`, because its output can expand secrets.
 
+   Every Backstage create or update that must retain Kubernetes status uses
+   both Compose files:
+
+   **Procedure only:** this rebuild/recreate command changes the running
+   Backstage service and was not executed during the runbook audit.
+
+   ```sh
+   docker compose -f docker-compose.yml \
+     -f k3s/compose-backstage-kubernetes.yml up -d --build backstage
+   ```
+
+   A base-file-only recreate removes the Kubernetes config and observer mounts;
+   `/api/kubernetes/clusters` then returns 404. Rerun the command above and wait
+   for readiness to restore the read-only integration.
+
 3. Validate the registered template from `END/Platform/backstage`:
+
+   **Verified 2026-10-19 (read-only):**
 
    ```sh
    node scripts/validate-microservice-template.mjs
    yarn tsc --noEmit
-   yarn workspace backend test --watch=false --runInBand \
-     scaffolderMicroserviceApp.test.ts \
-     scaffolderMicroserviceGitops.test.ts \
-     scaffolderSharedGitops.test.ts
+   CI=true yarn workspace backend test --runInBand --forceExit \
+     src/scaffolderMicroserviceApp.test.ts \
+     src/scaffolderMicroserviceGitops.test.ts \
+     src/scaffolderSharedGitops.test.ts
    ```
 
 4. In Backstage, open **Create**, select **Multi-service application with
@@ -76,10 +98,17 @@ process, but must not print or copy their values.
    before it creates namespace, quota, AppProject, and Application. It is
    idempotent and rejects a conflicting existing resource.
 
+   **Procedure only:** both scripts make external changes and were not rerun for
+   this audit. Their shell syntax passed `sh -n`; `shellcheck` is not installed.
+
 7. Verify the result:
 
+   **Verified 2026-10-19 (read-only)** for `k05-rbac-1019a`. Replace the quoted
+   sentinel, then keep the validation guard.
+
    ```sh
-   APP=<app>
+   APP='replace-with-app-name'
+   printf '%s' "$APP" | grep -Eq '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'
    docker compose exec -T k3s kubectl -n argocd get application "$APP" \
      -o custom-columns='NAME:.metadata.name,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
    docker compose exec -T k3s kubectl -n "demo-$APP" get deploy,svc,pods -o wide
@@ -110,15 +139,22 @@ task with the same name can turn an owned partial result into a collision.
 | `ImagePullBackOff` | Inspect pod events, confirm exact image/tag exists and pull access is valid. Repair registry access, then let Argo/self-heal roll out. |
 | Argo `ComparisonError`/`OutOfSync`/`Degraded` | Read Application conditions, source revision, resource status and namespace events. Fix or revert Git; do not patch the Deployment as the lasting repair. |
 
-Useful read-only diagnostics:
+Useful narrow, read-only diagnostics are below. They avoid full resource YAML,
+Deployment descriptions, environment dumps, and application logs because those
+may contain literal configuration or credentials. **Verified 2026-10-19** for
+the current app after replacing the sentinel:
 
 ```sh
-APP=<app>
+APP='replace-with-app-name'
+printf '%s' "$APP" | grep -Eq '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'
 NS="demo-$APP"
-docker compose exec -T k3s kubectl -n argocd get application "$APP" -o yaml
+docker compose exec -T k3s kubectl -n argocd get application "$APP" \
+  -o custom-columns='NAME:.metadata.name,PATH:.spec.source.path,SYNC:.status.sync.status,HEALTH:.status.health.status,REVISION:.status.sync.revision'
 docker compose exec -T k3s kubectl -n "$NS" get events --sort-by=.lastTimestamp
-docker compose exec -T k3s kubectl -n "$NS" describe deployment
-docker compose exec -T k3s kubectl -n "$NS" logs deployment/<deployment> --tail=200
+docker compose exec -T k3s kubectl -n "$NS" get deployment \
+  -o custom-columns='NAME:.metadata.name,READY:.status.readyReplicas,AVAILABLE:.status.availableReplicas,IMAGE:.spec.template.spec.containers[0].image'
+docker compose exec -T k3s kubectl -n "$NS" get pods \
+  -o custom-columns='NAME:.metadata.name,READY:.status.containerStatuses[0].ready,IMAGE:.status.containerStatuses[0].image,IMAGE_ID:.status.containerStatuses[0].imageID,RESTARTS:.status.containerStatuses[0].restartCount'
 ```
 
 Review output before saving it. Do not capture Kubernetes Secrets, rendered
@@ -134,7 +170,10 @@ Create one evidence row per changed service:
 1. Record the merge commit on app `main` and the Actions run for that SHA.
    Confirm only intended services built. The successful push step/job summary
    supplies the registry digest; independently query Docker Hub tag metadata
-   when available.
+   when available. Private app and shared-repository history requires an
+   authenticated read-only GitHub session or API credential. If that access is
+   unavailable, record the repository part of the trace as unverified rather
+   than inferring it from the image tag or earlier evidence.
 2. In the shared repository, find the updater commit whose message identifies
    app/service/SHA. Its diff must change only
    `apps/<app>/services/<service>/deployment.yaml` and only the `image:` field.
@@ -142,22 +181,29 @@ Create one evidence row per changed service:
 3. Compare Git and cluster state:
 
    ```sh
-   APP=<app>
-   SERVICE=<service>
+   APP='replace-with-app-name'
+   SERVICE='replace-with-service-name'
+   printf '%s' "$APP" | grep -Eq '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'
+   printf '%s' "$SERVICE" | grep -Eq '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'
    NS="demo-$APP"
    docker compose exec -T k3s kubectl -n argocd get application "$APP" \
      -o jsonpath='{.status.sync.status}{" "}{.status.health.status}{" "}{.status.sync.revision}{"\n"}'
    docker compose exec -T k3s kubectl -n "$NS" get deployment "$APP-$SERVICE" \
      -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
    docker compose exec -T k3s kubectl -n "$NS" get pods \
-     -l "app.kubernetes.io/name=$SERVICE" \
+     -l "app.kubernetes.io/name=$APP-$SERVICE" \
      -o custom-columns='NAME:.metadata.name,READY:.status.containerStatuses[0].ready,IMAGE:.status.containerStatuses[0].image,IMAGE_ID:.status.containerStatuses[0].imageID,RESTARTS:.status.containerStatuses[0].restartCount'
+   docker buildx imagetools inspect \
+     "docker.io/<fixed-account>/$APP-$SERVICE:<40-hex-source-SHA>"
    ```
 
-The Deployment tag must equal the source SHA. The runtime `imageID` is the
-strong digest check. All Applications share GitOps `main`, so an unrelated
-app's reported Argo revision may advance. Prove isolation with the path diff,
-Deployment image, UID/generation, availability, and health.
+Replace both remaining angle-bracket sentinels before running the registry
+query. Its top-level digest must equal the digest in the runtime `imageID`.
+The Deployment tag must equal the independently verified source SHA; matching
+40-hex strings alone do not prove source provenance. All Applications share
+GitOps `main`, so an unrelated app's reported Argo revision may advance. Prove
+isolation with the path diff, Deployment image, UID/generation, availability,
+and health.
 
 ## Demo and service rollback
 
@@ -198,7 +244,11 @@ K3s, rerun the idempotent Argo bootstrap, restore/reprovision repository access,
 then compare Applications, revisions, images and health with the inventory.
 Test restore in an isolated environment before calling a backup usable. The
 current project documents this procedure; it has not recorded a disaster
-restore exercise.
+restore exercise. **Procedure only:** stopping K3s, copying/restoring its named
+volumes, reprovisioning credentials, deleting Applications/namespaces, and full
+uninstall were deliberately not run during this audit. Exact backup transport,
+encryption, retention location, and restore-host paths are site-specific and
+must be supplied in the maintenance change; do not improvise a live volume copy.
 
 To remove one app, first preserve its Git history/evidence, then remove the
 Argo Application through the approved ownership policy, its AppProject and
@@ -207,16 +257,24 @@ change if retention policy permits. Removing one app never requires deleting
 K3s, Argo CD, the shared repository credential, or Docker volumes. Never use
 `docker compose down -v` for app removal.
 
-For a full platform uninstall, schedule downtime and retain verified backups
-first. K3s/Argo volumes belong to the platform; PostgreSQL, Vault, monitoring,
+For Argo-only uninstall, first decide whether managed resources stay, disable
+automation, remove or orphan Applications explicitly, and then remove only
+Argo resources in namespace `argocd`; retain K3s and app namespaces according
+to that decision. For K3s uninstall, schedule downtime and retain verified
+backups first, stop the Compose `k3s` service, and treat deletion of
+`doan-idp_k3s-server` and `doan-idp_k3s-config` as a separate irreversible
+change. K3s/Argo volumes belong to the platform; PostgreSQL, Vault, monitoring,
 proxy, and their volumes are separate and must remain unless their owners have
-explicitly approved removal.
+explicitly approved removal. Never use `docker compose down -v` for either
+operation.
 
 ## Known limits and evidence
 
 - O03's complete failure matrix and post-fix reruns are still prerequisites for
   O04 acceptance.
-- K05's ordinary creator/user-B/admin Argo authorization matrix is still open.
+- K05's ordinary creator/user-B/admin Argo authorization matrix passed live on
+  2026-10-19; retain its default-deny and per-project reader-group assumptions
+  when adding or recovering an app.
 - K06's catalog Argo links await independent PR review/merge and live refresh.
 - Newly scaffolded apps render public routes inside their GitOps paths. The
   older sample apps and their one-off Ingress resources have been removed from

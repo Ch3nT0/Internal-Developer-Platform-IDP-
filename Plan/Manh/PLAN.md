@@ -14,7 +14,7 @@ app, nhiều service trong một app/namespace**; xem
 [kế hoạch shared GitOps](MICROSERVICE_RUNTIME_CICD_PLAN.md) và [ADR 0004](../../Platform/adr/0004-shared-gitops-multiservice-apps.md).
 S01/K01 đã nghiệm thu dưới mô hình hai repo/một service là baseline lịch sử.
 K01B đã render/validate local, K02 đã ghi shared repo thật, K03/K04 đã nghiệm
-thu image CI và GitOps update. K05 đang triển khai trên K3s/Argo CD; K06 còn mở.
+thu image CI và GitOps update. K05 đã nghiệm thu trên K3s/Argo CD; K06 còn mở.
 
 ## 1. Thứ tự thực hiện và cách theo dõi
 
@@ -219,7 +219,7 @@ CI không có token ghi repo chung và không có workflow loop.
 - [x] Cấp **một repo-read credential** cho Argo CD đọc shared GitOps repo;
   giới hạn AppProject theo repo, namespace và resource kinds; backend kiểm tra
   riêng GitOps path `apps/<app>`.
-- [ ] Tạo AppProject và role đọc riêng cho mỗi app, map Keycloak creator/admin;
+- [x] Tạo AppProject và role đọc riêng cho mỗi app, map Keycloak creator/admin;
   không để default Argo CD RBAC cho user thấy app khác. Đối chiếu
   [kế hoạch phân quyền tool](../Thuc/KEYCLOAK_TOOL_RBAC_PLAN.md).
 - [x] Tạo **một Application cho mỗi app**, trỏ shared repo `main` và
@@ -257,20 +257,30 @@ không ảnh hưởng service/app khác.
   path trong shared GitOps repo, CI run/workflow và ArgoCD/Kubernetes deployment.
 - [ ] O01.2: Cấu hình phần hiển thị links/status theo plugin/module hiện có;
   đối chiếu URLs với resource thực từ K06, không dùng URL giả trong bản bàn giao.
-- [ ] O01.3: Kiểm thử component bình thường, trạng thái chưa có dữ liệu,
+- [x] O01.3: Kiểm thử component bình thường, trạng thái chưa có dữ liệu,
   API lỗi và user không được phép xem status nhạy cảm.
-- [ ] O01.4: Kiểm tra URL, tooltip, error message không chứa credential;
+- [x] O01.4: Kiểm tra URL, tooltip, error message không chứa credential;
   ghi cách tìm build/deployment lỗi từ trang component.
 
 **Done khi:** developer tìm được owner, app repo, shared GitOps path, CI và trạng thái deployment
 của Microservice từ component page; empty/error/unauthorized states rõ ràng.
 
-**Trạng thái 2026-10-17:** Doing. Frontend và backend đã kết nối K3s qua
+**Trạng thái 2026-10-19:** Doing. Frontend và backend đã kết nối K3s qua
 ServiceAccount chỉ đọc giới hạn vào namespace app; request thử trong container
 đọc Pod app được, đọc Secret và namespace Argo CD bị 403. Renderer sinh bốn
-link cùng namespace/selector cho app mới. Hai descriptor PR còn cần review độc
-lập trước khi merge/refresh catalog; trạng thái UI live và ma trận user A/B
-chưa được nghiệm thu. Xem
+link cùng namespace/selector cho app mới. Component `k05-rbac-1019a` đã đăng ký
+live với owner/repo/GitOps/CI/Kubernetes metadata, CI cụ thể thành công và Argo
+`Synced Healthy`; audit phát hiện link Argo fallback. Compose đã truyền URL
+public đúng, còn descriptor PR 1 cần review độc lập trước merge/refresh catalog.
+UI OIDC thật xác nhận creator A và admin đọc Component/Kubernetes, user B nhận
+404 không lộ project, trạng thái không có resource hiển thị rõ, và lỗi backend
+HTTP 503 hiển thị hướng dẫn retry đã làm sạch nội dung upstream. Audit cũng
+phát hiện một lần recreate thiếu Kubernetes Compose override; runbook đã ghi
+cách phục hồi và request hiện trở lại 200. O01.3/O01.4 đã đạt; O01.1/O01.2 và
+O01-MICRO còn mở vì link Argo đúng đang chờ review độc lập. Component cũ
+`k02micro-1013a` thiếu namespace/selector nay hiển thị trạng thái chưa cấu
+hình thay vì phát sinh 403 do truy vấn toàn cụm; kiểm thử Keycloak live đã đạt.
+Xem
 [evidence O01-MICRO](evidence/O01-MICRO.md).
 
 ## 11. O03-MICRO — E2E và failure paths Microservice
@@ -282,7 +292,7 @@ chưa được nghiệm thu. Xem
 
 - [ ] O03.1: Nhận production auth/config từ Thực và baseline Microservice;
   xác nhận luồng Microservice healthy trước khi inject lỗi.
-- [ ] O03.2: Chuẩn bị tài khoản được phép/không được phép, repo names dành
+- [x] O03.2: Chuẩn bị tài khoản được phép/không được phép, repo names dành
   cho test, fixtures lỗi, checkpoint và cách phục hồi từng case.
 - [ ] O03.3: Chạy từng case trong bảng dưới trên môi trường test phù hợp;
   chỉ inject một lỗi mỗi lần để xác định nguyên nhân và khôi phục baseline.
@@ -320,30 +330,37 @@ revision sửa; rerun result; timestamps`.
 case lỗi đã được rerun sau sửa, logs/generated files không chứa credentials.
 Bàn giao matrix và diagnostics cho O04-MICRO.
 
-**Trạng thái 2026-10-17:** Doing. Baseline hai Application vẫn `Synced Healthy`;
-failure Argo CD do path không tồn tại đã được inject/recover live và không đổi
-workload của hai app. Sáu suite failure contract chạy lại đạt 57/57 test. O02
-production auth vẫn Doing, private-image fixture và scan remote CI/task/generated
-repo còn thiếu, nên O03.1–O03.3/O03.5–O03.6 và tiêu chí Done chưa được đánh dấu.
+**Trạng thái 2026-10-19:** Doing. Hai Application mẫu đã được gỡ khỏi K3s ngày
+2026-10-17; failure/recovery của chúng là bằng chứng lịch sử. Baseline hiện tại
+`k05-rbac-1019a` được xác nhận read-only là `Synced Healthy`, API 1/1. Tám suite
+failure contract đạt 89/89 test; scan value-free đạt 0 high-confidence hit trên
+76 blob lịch sử repo, 14 file CI log, 304 task event/tám task và runtime logs.
+O03.2 đạt vì fixture/tài khoản/checkpoint đã có. O02 production auth, K06
+descriptor PR 1, expired-credential/private-image fixture và exact-value leakage
+scan vẫn mở, nên O03.1/O03.3/O03.5/O03.6 và tiêu chí Done chưa được đánh dấu.
 Xem [evidence O03-MICRO](evidence/O03-MICRO.md).
 
 ## 12. O04-MICRO — Runbook và demo
 
 **Dependency:** O03-MICRO.
 
-**Trạng thái 2026-10-17:** Doing (chuẩn bị). Runbook operator đã được tổng hợp
+**Trạng thái 2026-10-19:** Doing. Runbook operator đã được kiểm tra lại
 tại [microservice-gitops-operations.md](../../Platform/k3s/runbooks/microservice-gitops-operations.md)
-và [evidence O04-MICRO](evidence/O04-MICRO.md) tách rõ evidence K02–K06 lịch sử
-với read-only checks chạy lại ngày 2026-10-17. Chưa đánh dấu checkbox: còn chờ
-O03-MICRO, một demo code-change/rollback mới và người khác chạy lại độc lập.
+và [evidence O04-MICRO](evidence/O04-MICRO.md). O04.1–O04.4 đã đủ nội dung và
+được kiểm tra bằng validator/test/read-only live commands; lệnh thay đổi hoặc
+phá hủy được ghi rõ chưa chạy. Một operator khác đã chạy lại các bước
+read-only, ghi nhận vướng mắc về quyền đọc GitHub và sửa phần trace digest.
+O04.6 vẫn mở cho tới khi operator lặp lại cả luồng wizard/demo và recovery
+trên môi trường phù hợp. O04 còn chờ O03-MICRO, demo code-change/rollback mới
+và restore drill.
 
-- [ ] O04.1: Viết setup Microservice: đầu vào, credentials theo tên/scope,
+- [x] O04.1: Viết setup Microservice: đầu vào, credentials theo tên/scope,
   template registration, cách dùng wizard và kiểm tra app repo/shared GitOps path.
-- [ ] O04.2: Viết recovery cho tên repo/path trùng, partial failure,
+- [x] O04.2: Viết recovery cho tên repo/path trùng, partial failure,
   retry, secret provisioning và catalog registration failure.
-- [ ] O04.3: Viết diagnostics CI/Docker Hub/GitOps/K3s/ArgoCD, cách đối chiếu
+- [x] O04.3: Viết diagnostics CI/Docker Hub/GitOps/K3s/ArgoCD, cách đối chiếu
   SHA → image digest → GitOps revision → pod image đang chạy.
-- [ ] O04.4: Viết backup/restore, rollback/uninstall K3s/ArgoCD và giới hạn
+- [x] O04.4: Viết backup/restore, rollback/uninstall K3s/ArgoCD và giới hạn
   còn biết; không ghi secret values hay kubeconfig vào runbook.
 - [ ] O04.5: Demo một code change mới đi từ CI đến ArgoCD sync/healthy;
   thực hiện GitOps revert và kiểm tra rollback healthy.
