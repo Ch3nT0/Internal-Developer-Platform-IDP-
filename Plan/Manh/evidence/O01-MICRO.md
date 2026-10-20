@@ -57,8 +57,9 @@ first app matched the generated `app.kubernetes.io/part-of` selector.
 The portal permission policy now allows Kubernetes cluster/resource reads only
 for registry-bound identities, while the arbitrary Kubernetes proxy remains
 denied. The Kubernetes backend looks up the requested entity through the
-caller's catalog credentials. A live user A/B direct-API denial test is still
-required before treating that as proven tenant isolation.
+caller's catalog credentials. The subsequent live user A/B direct-API denial
+test is recorded in [O03-MICRO](O03-MICRO.md): creator A received Catalog and
+Kubernetes HTTP 200; unrelated user B received 404 and 400 respectively.
 
 A focused app test asserts that the Kubernetes plugin is part of the feature
 list. The existing renderer test asserts that the generated Argo URL is the

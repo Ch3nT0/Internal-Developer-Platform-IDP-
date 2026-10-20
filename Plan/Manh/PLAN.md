@@ -339,7 +339,7 @@ revision sửa; rerun result; timestamps`.
 case lỗi đã được rerun sau sửa, logs/generated files không chứa credentials.
 Bàn giao matrix và diagnostics cho O04-MICRO.
 
-**Trạng thái 2026-10-19:** Doing. Hai Application mẫu đã được gỡ khỏi K3s ngày
+**Trạng thái 2026-10-20:** Doing. Hai Application mẫu đã được gỡ khỏi K3s ngày
 2026-10-17; failure/recovery của chúng là bằng chứng lịch sử. Baseline hiện tại
 `k05-rbac-1019a` được xác nhận read-only là `Synced Healthy`, API 1/1. Tám suite
 failure contract đạt 89/89 test; scan value-free đạt 0 high-confidence hit trên
@@ -347,9 +347,19 @@ failure contract đạt 89/89 test; scan value-free đạt 0 high-confidence hit
 O03.2 đạt vì fixture/tài khoản/checkpoint đã có. Ngày 2026-10-20, O03.6 đạt:
 so khớp exact-value 13 credential với toàn bộ 23 commit/76 blob, log của 13
 CI run, 304 task event/tám task, log 15 container và 229 file workspace;
-không có match hoặc nguồn đọc lỗi. O02 production auth, K06 descriptor PR 1
-và expired-credential/private-image fixture vẫn mở, nên O03.1/O03.3/O03.5
-và tiêu chí Done chưa được đánh dấu.
+không có match hoặc nguồn đọc lỗi. O03-11 cũng đạt live: image private bị
+`ErrImagePull` khi thiếu quyền, sau đó Pod Ready với pull secret chỉ trong
+namespace thử nghiệm; fixture đã được xóa và app hiện hữu vẫn khỏe. O02
+production auth và K06 descriptor PR 1 vẫn mở. Hai API GitHub read-only đã
+trả 401 với credential giả; regression test xác nhận lỗi được ẩn và dừng trước
+khi reserve project, ghi secret hoặc bật CI (2 suite, 44/44 test). Ca task với
+credential hết hạn/scope giới hạn và secret API recovery vẫn mở. Test direct
+API với hai user thường đạt: A đọc Catalog/Kubernetes 200/200, B bị chặn
+404/400. Direct scaffolder task `330fed2f-1164-4695-ab4f-1e3ac8807c11`
+với owner ngoài membership bị từ chối ngay tại `app-target`; mọi bước ghi tiếp
+theo bị skip, GitHub lookup trước/sau đều 404 và registry không có project row.
+O02 native-tool ACL còn chờ, nên
+O03.1/O03.3/O03.5 và tiêu chí Done chưa được đánh dấu.
 Xem [evidence O03-MICRO](evidence/O03-MICRO.md).
 
 ## 12. O04-MICRO — Runbook và demo

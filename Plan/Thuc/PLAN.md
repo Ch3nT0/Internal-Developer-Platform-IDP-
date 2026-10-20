@@ -47,6 +47,14 @@ và `AI01–AI07`. Ưu tiên mở khóa hai template bằng A03/A04/S02. Checkbo
 - [ ] Test user hợp lệ, unmapped, thiếu email/group, logout/session hết hạn
   và audit fields.
 
+**Runtime 2026-10-20:** pass user hợp lệ, unmapped, thiếu email, thiếu owner
+group, logout, disable/revoke, hai user thường và audit actor/task/time; test mới
+được giữ tại `packages/app/e2e-tests/identity-session.test.ts`. Còn thiếu ca
+expiry tự nhiên của access token/session nên A02 vẫn Doing. TTL runtime là access
+token `300s`, SSO idle `1800s`, SSO max `36000s`; client không override. Unit test
+expired `exp` pass nhưng không thay thế live expiry. Xem
+[`evidence/A02.md`](evidence/A02.md).
+
 **Done/evidence:** user hợp lệ resolve đúng owner; user lạ bị từ chối;
 audit có actor/task ID, không token. Bàn giao entity-ref contract cho hai template.
 
