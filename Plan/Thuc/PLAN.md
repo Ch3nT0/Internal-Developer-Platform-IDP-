@@ -91,6 +91,8 @@ request bỏ qua UI; các lỗi credential rõ và không rò bí mật.
 ## 5. S02 — Repository secret provisioning
 
 **Dependency:** A04. **Mở khóa:** S03-MONO, S03-MICRO, M04, K02/K03.
+**Trạng thái tổng:** Doing. Nhánh Docker Hub/Microservice đã nghiệm thu; nhánh
+SSH/Monolithic còn chờ contract và kiểm thử của Thuận.
 Microservice contract và trình tự cấp secrets trước khi kích hoạt CI được mô tả
 trong [kế hoạch của Mạnh](../Manh/MICROSERVICE_RUNTIME_CICD_PLAN.md).
 
@@ -100,11 +102,11 @@ trong [kế hoạch của Mạnh](../Manh/MICROSERVICE_RUNTIME_CICD_PLAN.md).
   gửi request đặt secret và xử lý permission/timeout/repo missing.
 - [x] Định nghĩa input chỉ nhận secret theo cơ chế backend; secret value không
   là parameter thường, output, log hoặc generated file.
-- [x] Thống nhất secret names/scopes cho Docker Hub push, SSH deploy,
+- [ ] Thống nhất secret names/scopes cho Docker Hub push, SSH deploy,
   GitOps write credential; phân biệt credential ArgoCD repo read và image pull.
-- [x] Test provision thành công và kiểm tra secret tồn tại không đọc lại value;
+- [ ] Test provision thành công và kiểm tra secret tồn tại không đọc lại value;
   test repo missing, denied, timeout, invalid credential và log redaction.
-- [x] Bàn giao action ID, input/output schema, tên secret, mẫu placeholder,
+- [ ] Bàn giao action ID, input/output schema, tên secret, mẫu placeholder,
   failure behavior và test result cho Thuận/Mạnh.
 
 **Tiến độ microservice 2026-10-14:** Done — action backend

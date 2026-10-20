@@ -1,8 +1,10 @@
 # O01-MICRO evidence — portal links and deployment status
 
-**Date:** 2026-10-17. **Status:** Doing. Frontend and read-only K3s backend
-connectivity are deployed; authenticated UI-state and cross-project verification
-remain open. Catalog refresh also awaits the protected descriptor pull requests.
+**Dates:** 2026-10-17 through 2026-10-20. **Status:** Doing. Frontend and read-only
+K3s backend connectivity, authenticated UI/error states and cross-project
+denial have been verified. O01.1/O01.2 still await independent review and merge
+of the fresh Component's protected Argo-link descriptor PR, followed by catalog
+refresh.
 
 ## Component metadata and links
 
@@ -70,7 +72,7 @@ hash-route URL. Local validation passed on 2026-10-16:
 | Permission policy + renderer focused tests | 14/14 passed |
 | `git diff --check` | passed |
 
-## Remaining live acceptance work
+## Historical 2026-10-17 acceptance checklist
 
 After an independent reviewer approves and merges both descriptor PRs:
 
@@ -83,8 +85,9 @@ After an independent reviewer approves and merges both descriptor PRs:
 4. confirm links, tooltips and errors contain no credentials, and record how a
    developer follows the CI and Argo links to diagnose a failed deployment.
 
-Until those checks run against the live portal, O01.1–O01.4 and the overall
-O01-MICRO acceptance criterion remain open.
+The later 2026-10-19 fresh Component audit below completed the UI-state and
+credential-display checks in items 3–4. The fresh app's descriptor PR 1 remains
+the current blocker for accepting its corrected Argo link in items 1–2.
 
 ## 2026-10-19 fresh Component audit
 
@@ -197,3 +200,22 @@ Backstage image passed, and the service became healthy. A fresh Keycloak
 browser session on the public portal showed that state with zero Kubernetes
 resource requests (1/1 live check passed). The temporary browser harness was
 removed after validation; no browser state or credentials were retained.
+
+## Final catalog follow-through (2026-10-20)
+
+Authenticated GitHub and live catalog read-backs found no merge to refresh.
+`k03live-1014b` PR 8, `thuc-live-1015` PR 1 and `k05-rbac-1019a` PR 1 remain
+open and blocked with zero reviews. Each protected `main` still requires one
+approval, enforces protection for administrators and disallows force pushes;
+each PR still changes only `catalog-info.yaml` with the intended metadata/link
+update.
+
+The live database confirms all three component names, generic group owners,
+repository annotations, Kubernetes IDs and repository/GitOps/Actions links.
+The two historical Components still expose three links and have no namespace
+or selector. The fresh Component exposes four links and the correct namespace
+and selector, while its Argo link remains the pre-PR fallback. The running
+Backstage service does receive a valid configured public Argo URL, so the
+remaining stale value is confined to the protected descriptor/catalog record.
+O01.1 and O01.2 remain open pending independent approval, merge and catalog
+refresh; O01.3 and O01.4 remain complete.

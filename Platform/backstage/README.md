@@ -105,3 +105,29 @@ are implemented. Frontend changes belong in declarative features/modules in
 
 `.env` and `*.local.yaml` are ignored by Git. Never paste actual credentials into the
 example file, generated application source, frontend configuration, or task output.
+
+# Viewing GitHub Actions
+
+Open a microservice Component in the Backstage Catalog and select **CI/CD**.
+The tab lists the latest 20 workflow runs from that app's linked repository;
+select a run to see its jobs and steps. Use **Next/Previous** for older runs or
+open a run/job link in GitHub for full logs. The Component's **Build workflow**
+link also opens the GitHub Actions page directly.
+
+Backstage uses its server-side GitHub integration token to read Actions and
+resolves the repository from the immutable app repository ID in the protected
+project registry. Only the project creator and portal admins can fetch that
+project's runs/jobs; the token is never sent to the browser. The token needs
+GitHub Actions read permission on the app repository. Projects created before
+the repository ID was recorded need that registry link repaired before this
+tab can show runs. This view does not rerun workflows or display raw job logs.
+
+## Viewing Grafana for a microservice
+
+Open the app Component in the Catalog and select **Grafana**. The tab checks
+project access through the portal registry and embeds the provisioned
+**Microservices / K3s** dashboard with the app's namespace selected. Grafana
+sign-in is separate from Backstage. If the browser blocks embedded sign-in,
+use **Open Grafana dashboard** to open it in a new tab.
+The selector in Grafana itself is not project-scoped, so project-level Grafana
+access controls remain a separate RBAC task.

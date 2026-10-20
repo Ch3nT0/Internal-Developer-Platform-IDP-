@@ -283,6 +283,15 @@ hình thay vì phát sinh 403 do truy vấn toàn cụm; kiểm thử Keycloak l
 Xem
 [evidence O01-MICRO](evidence/O01-MICRO.md).
 
+**Đối chiếu 2026-10-20:** Ba PR descriptor vẫn mở, mergeable nhưng bị chặn vì
+chưa có review; mỗi nhánh `main` vẫn yêu cầu một approval, áp dụng protection
+cho admin và cấm force-push. Diff chỉ chạm `catalog-info.yaml`. Database catalog
+live xác nhận đúng component, owner, repo, GitOps và CI links; hai component K06
+cũ vẫn thiếu namespace/selector/Argo link, còn `k05-rbac-1019a` vẫn giữ Argo
+fallback dù runtime đã nhận public URL đúng. Không có merge để refresh. Vì vậy
+K06 catalog, O01.1 và O01.2 tiếp tục mở cho đến khi có review độc lập, merge và
+đối chiếu catalog sau refresh; O01.3/O01.4 vẫn đạt.
+
 ## 11. O03-MICRO — E2E và failure paths Microservice
 
 **Dependencies:** K06 và O02 của Thực; không chờ M04 của Thuận.
@@ -298,7 +307,7 @@ Xem
   chỉ inject một lỗi mỗi lần để xác định nguyên nhân và khôi phục baseline.
 - [x] O03.4: Ghi expected/actual, pass/fail, evidence, remediation và owner sửa.
 - [ ] O03.5: Gửi lỗi đúng owner; sau khi sửa, rerun case và ghi revision mới.
-- [ ] O03.6: Scan task logs, CI logs và cả generated repositories để tìm
+- [x] O03.6: Scan task logs, CI logs và cả generated repositories để tìm
   token, private key, secret values; gồm file cấu hình và lịch sử commit liên quan.
   Kết quả scan chỉ ghi vị trí/loại phát hiện, không đưa giá trị secret vào report.
 - [x] O03.7: Tổng hợp lỗi còn mở và ảnh hưởng; chỉ đóng O03-MICRO khi đạt acceptance
@@ -335,9 +344,12 @@ Bàn giao matrix và diagnostics cho O04-MICRO.
 `k05-rbac-1019a` được xác nhận read-only là `Synced Healthy`, API 1/1. Tám suite
 failure contract đạt 89/89 test; scan value-free đạt 0 high-confidence hit trên
 76 blob lịch sử repo, 14 file CI log, 304 task event/tám task và runtime logs.
-O03.2 đạt vì fixture/tài khoản/checkpoint đã có. O02 production auth, K06
-descriptor PR 1, expired-credential/private-image fixture và exact-value leakage
-scan vẫn mở, nên O03.1/O03.3/O03.5/O03.6 và tiêu chí Done chưa được đánh dấu.
+O03.2 đạt vì fixture/tài khoản/checkpoint đã có. Ngày 2026-10-20, O03.6 đạt:
+so khớp exact-value 13 credential với toàn bộ 23 commit/76 blob, log của 13
+CI run, 304 task event/tám task, log 15 container và 229 file workspace;
+không có match hoặc nguồn đọc lỗi. O02 production auth, K06 descriptor PR 1
+và expired-credential/private-image fixture vẫn mở, nên O03.1/O03.3/O03.5
+và tiêu chí Done chưa được đánh dấu.
 Xem [evidence O03-MICRO](evidence/O03-MICRO.md).
 
 ## 12. O04-MICRO — Runbook và demo
@@ -371,6 +383,16 @@ và restore drill.
 xử lý lỗi phổ biến và lặp lại demo Microservice.
 
 ## 13. Hỗ trợ AI Ops cho Thực
+
+**Trạng thái 2026-10-20:** Trang Operations đã có live Deployment/Pod status,
+restart count và log tail lấy trực tiếp từ Kubernetes API theo namespace/project;
+creator/admin được phép, user ngoài project bị 403. Đây là quan sát hiện tại,
+chưa phải pipeline telemetry lịch sử đầy đủ: Prometheus đã scrape kube-state
+cho namespace `demo-*` và Grafana có dashboard workload; app template chưa phát
+`/metrics`, kubelet usage chưa được scrape; Loki đã thu log mới từ app Pod qua
+Alloy nhưng log cũ không được backfill. Xem
+[evidence monitoring](evidence/APP_MONITORING.md). Các checkbox
+collection/incident dưới đây giữ mở.
 
 - [ ] Nhận schema/labels, retention và data exposure policy từ Thực trước
   khi cấu hình collection; ghi field nào đã có, field nào còn thiếu.

@@ -93,8 +93,10 @@ docker compose -f docker-compose.yml -f k3s/compose-backstage-kubernetes.yml up 
 ```
 
 The script creates a ServiceAccount in `backstage-observer`, a ClusterRole with
-only Pod, Service, Deployment and ReplicaSet `get/list/watch`, and RoleBindings
-only in labelled `demo-<app>` namespaces. It verifies that the account cannot
+Pod, Service, Deployment and ReplicaSet `get/list/watch` plus Pod log `get`, and
+RoleBindings only in labelled `demo-<app>` namespaces. The Operations page uses
+this account for live workload status and bounded recent logs after checking
+the caller against the project registry. It verifies that the account cannot
 read Secrets or Argo CD Pods. Its token and the K3s CA are written under the
 ignored `.secrets` directory; do not print them or mount the cluster-admin
 kubeconfig into Backstage. Run the same override on later Compose updates.
@@ -114,3 +116,13 @@ Backstage's permission policy allows registered identities to read Kubernetes
 resources through catalog entities they can see and denies the generic
 Kubernetes proxy. Test the cross-project user A/B boundary before claiming O01
 complete.
+
+## Grafana microservice dashboard
+
+Install the Kubernetes state exporter and provision the namespaced Pod log
+reader with `monitoring/grafana/README.md`. Prometheus then supplies
+Deployment/Pod metrics and Alloy sends new app Pod logs to Loki. Grafana
+provisions **Microservices / K3s** with an application namespace selector.
+The log reader can discover Pod metadata cluster-wide, while `pods/log` is
+bound only in labelled demo app namespaces; the app bootstrap adds this
+binding for new namespaces.

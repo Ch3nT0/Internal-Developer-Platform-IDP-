@@ -1,11 +1,12 @@
 # O03-MICRO evidence — E2E and failure paths
 
-**Run dates:** 2026-10-17 and 2026-10-19 UTC. **Status:** Doing. The bounded
+**Run dates:** 2026-10-17 through 2026-10-20 UTC. **Status:** Doing. The bounded
 Argo CD failure and recovery case passed live on 17 October. On 19 October the
 current isolated app was healthy, eight focused backend suites passed, and
 value-free scans covered generated-repository histories, selected CI logs,
-scaffolder records, and runtime logs. O02 production authorization and the K06
-descriptor review remain open, so O03 is not complete.
+scaffolder records, and runtime logs. The 20 October exact-value scan expanded
+that coverage to every available CI run and found no exposure. O02 production
+authorization and the K06 descriptor review remain open, so O03 is not complete.
 
 ## Baseline and test boundary
 
@@ -105,7 +106,7 @@ passes.
 | O03-10 | GitOps conflict/concurrent update | Bounded fresh-HEAD retry, scoped image diff, never force-push | Updater and shared-path conflict/isolation tests passed | Pass (local) | Mạnh |
 | O03-11 | Private-image pull failure | Diagnostic event, corrected access, healthy rollout | Images in this baseline are public; no private pull fixture was injected | Blocked | Mạnh/Thực must provide a disposable private-image fixture |
 | O03-12 | Argo sync failure | Revision/resource diagnostic and verified recovery | Live missing-path injection produced `ComparisonError`; recovered in 7 seconds with both app snapshots unchanged | Pass (live) | Mạnh; recovery is restore path and reconcile |
-| O03-13 | Credential leakage | No credential in logs or generated repositories | Zero high-confidence hits across runtime logs, 76 unique blobs from four repository histories, 14 files from three CI runs, and 304 scaffolder events/eight tasks | Partial, open | Each source owner; exact-value coverage and CI-run inventory confirmation remain |
+| O03-13 | Credential leakage | No credential in logs or generated repositories | Exact-value comparison on 20 October found zero matches across the current credential set, all available CI runs, generated-repository histories, task records/events, runtime logs and workspace source; see coverage below | Pass for current known credentials and available sources | Re-scan after credential/source inventory changes |
 
 ## Leakage scan and limits
 
@@ -139,10 +140,32 @@ without printing file contents or matched values:
 - current Backstage and prior-24-hour Argo CD logs again had zero
   high-confidence matches.
 
-These checks are regex based. They do not prove every arbitrary secret format
-is absent, and only the three CI runs tied to recorded K03/K06/O01 paths were
-scanned. O03.6 therefore remains open pending exact-value comparison inside a
-non-printing scanner and confirmation that no additional relevant run exists.
+Those earlier checks were regex based and covered only three selected CI runs.
+
+### Exact-value and full run-inventory scan — 2026-10-20 UTC
+
+A read-only, non-printing scanner loaded 13 current credential values (at least
+eight bytes each) from the local protected environment. It compared the exact
+bytes in memory against every available source below. Neither values nor
+matched content were printed or stored in evidence; protected environment
+files and the scaffolder `tasks.secrets` storage column were intentionally
+excluded because those are credential stores, not exposed logs or source.
+
+| Source | Coverage | Exact matches |
+| --- | --- | --- |
+| Generated repositories and shared GitOps history | All 23 commits and 76 unique blobs across `k05-rbac-1019a`, `k03live-1014b`, `thuc-live-1015`, `platform-gitops` | 0 |
+| GitHub Actions | All 13 currently returned runs and their downloadable log archives in the three app repos; shared GitOps reports 0 runs | 0 |
+| Scaffolder database | 304 event bodies and safe fields of 8 task records (`spec`, `state`, `workspace`) | 0 |
+| Running platform containers | Complete currently available Docker logs from 15 `doan-idp-*` containers | 0 |
+| Local workspace | 229 tracked/untracked source files, excluding protected environment/secret-store paths and large generated dependencies | 0 |
+
+Every requested API, log archive, database query and file read completed; the
+scanner reported zero incomplete sources. This closes O03.6 for the current
+known credential set and source inventory. It cannot establish whether an
+unknown credential, a deleted/expired log, or a secret held only outside this
+environment was ever exposed. Re-run after adding credentials, repositories,
+or CI runs. O03 overall remains `Doing` because production O02 authorization,
+controlled credential failures and the disposable private-image case remain.
 
 ## Open acceptance work
 
@@ -152,8 +175,8 @@ non-printing scanner and confirmation that no additional relevant run exists.
   fixture without changing the production credential.
 - Exercise private-image pull denial only on a disposable workload, restore
   access, and verify rollout health.
-- Complete exact-value, non-printing comparison for the protected credential
-  set and confirm the selected CI-run inventory is exhaustive.
+- Re-run the exact-value scanner if credential values or the generated repo/CI
+  inventory changes; the current known set and all available runs passed.
 - Rerun every case whose implementation changes and record the fixing revision.
 
 O03-MICRO stays `Doing`; O04-MICRO is not unlocked by this partial matrix.
