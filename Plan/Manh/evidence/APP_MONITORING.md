@@ -53,3 +53,26 @@ remains missing when the app emits no JSON log with `severity="error"`; new
 plain text Pod log lines are visible in Grafana. It must not infer that a
 missing series means the app is healthy. Older logs remain available on demand
 through Backstage's Live workload panel.
+
+## New Microservice template instrumentation — 2026-10-21
+
+The Node.js, Python and Java skeletons now expose `http_requests_total` and
+`http_request_duration_seconds` on a separate `:9090/metrics` listener.
+Application traffic on `:8080` is counted by HTTP status; `/health` probes are
+excluded. Metrics use only the bounded `app`, `service`, `environment`,
+`version` (build source SHA) and `status` labels; a zero-valued 500 series lets
+the error query distinguish a scraped healthy service from a missing target.
+The generated Deployment supplies app/service/environment, while CI passes the
+source SHA as a Docker build argument. The ClusterIP Service exposes port 9090
+with Prometheus scrape annotations. Public Ingress still routes only to its
+port 80 → application port 8080, so `/metrics` is not served on the public
+HTTP route.
+
+Local validation passed Node.js 4/4, Python 4/4, Java Docker test stage,
+renderer 15/15, template validator, TypeScript and Prometheus
+`promtool check metrics` on a real Node.js response. This is a **local
+template/backend change** that applies to new apps only after the updated
+Backstage backend is deployed. The existing `k05-rbac-1019a` image was not rebuilt,
+and the Compose Prometheus configuration still has no dynamic app scrape job.
+Therefore AI02's live request/error/latency collection and project-scoped
+monitoring ACL remain open; no live series is claimed from this change.

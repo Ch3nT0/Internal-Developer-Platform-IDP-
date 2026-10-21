@@ -1,6 +1,6 @@
 # O03-MICRO evidence — E2E and failure paths
 
-**Run dates:** 2026-10-17 through 2026-10-20 UTC. **Status:** Doing. The bounded
+**Run dates:** 2026-10-17 through 2026-10-21 UTC. **Status:** Doing. The bounded
 Argo CD failure and recovery case passed live on 17 October. On 19 October the
 current isolated app was healthy, eight focused backend suites passed, and
 value-free scans covered generated-repository histories, selected CI logs,
@@ -8,8 +8,9 @@ scaffolder records, and runtime logs. The 20 October exact-value scan expanded
 that coverage to every available CI run and found no exposure. A private-image
 recovery, controlled credential denial and user A/B direct API check followed
 on 20 October. A controlled direct scaffolder task also rejected a wrong owner
-before any repository write. O02 production authorization and the K06
-descriptor review remain open, so O03 is not complete.
+before any repository write. On 21 October the Backstage/Argo auth handoff and
+current healthy app baseline closed O03.1. O02 native-tool authorization and
+the K06 descriptor review remain open, so O03 is not complete.
 
 ## Baseline and test boundary
 
@@ -37,12 +38,35 @@ lookup returned HTTP 401 and Backstage readiness returned HTTP 200. No live
 resource was changed for this rerun.
 
 Thực's [O02 evidence](../../Thuc/evidence/O02.md) still reports `Doing`; A02
-now documents live user A/B and revoke tests, while native-tool ACL and the
-production auth/config handoff remain incomplete.
-O03 therefore cannot honestly accept production auth/config or execute the
-full live scaffolder mutation, wrong-owner, expired-central-credential and
-secret-API identity matrix yet. The bounded A/B read checks and invalid
-credential checks below cover only their stated boundaries.
+documents live user A/B and revoke tests. The [production auth/config handoff](../../Thuc/HANDOVER.md)
+now covers Backstage and Argo CD, while native-tool ACL remains open. The
+bounded A/B read and direct-task mutation checks below cover portal identity;
+the expired-central-credential and full secret-API task/recovery cases still
+need their separate fixtures.
+
+On 21 October, unrelated user B also submitted a direct Scaffolder task for
+the app already bound to creator A. The backend denied the mutation at its
+first stateful boundary, and live before/after checks found no app-repository,
+shared-GitOps-path or portal-registry change. This closes the O03 unauthorized
+Scaffolder-mutation boundary, but does not replace O02's remaining native-tool
+ACL.
+
+## O03.1 auth handoff and current healthy baseline — 2026-10-21
+
+Thực's O02 handoff documents the verified Keycloak issuer/sub binding,
+default-deny Backstage policy, creator A/user B direct API boundary, and Argo
+AppProject reader rule. This is the auth/config baseline needed for O03's
+portal and delivery checks; it does not assert that Grafana, Vault or shared
+monitoring are project-scoped.
+
+At `2026-10-21T02:07Z`, read-only checks of the current
+`k05-rbac-1019a` application found Argo `Synced Healthy` at GitOps revision
+`ad90bce34867a44d1c64e4e6eb2ead350bbfb056`, API Deployment **1/1** on
+`docker.io/ledoanmanh/k05-rbac-1019a-api:2712df40d188c03f0588f610498e5344fcd5ddbe`,
+Backstage `/healthcheck` HTTP 200 and public app `/api/health` HTTP 200.
+Backstage and Keycloak containers were running; Backstage reported healthy.
+No runtime resource or credential was changed. This closes the O03.1
+handoff/baseline preparation item; O03 overall remains `Doing`.
 
 ## Repeatable focused verification
 
@@ -133,6 +157,76 @@ an expired central credential; the real protected credential was never
 revoked, and a full scaffolder task with a controlled expired/scope-limited
 credential and recovery has not been run. Those acceptance cases remain open.
 
+### Fine-grained test token supplied 2026-10-21
+
+The separately supplied test token is stored in the ignored private file
+`Platform/.secrets/github-o03-limited-token` (mode `0600`), not in the
+production `.env`. Read-only GitHub requests returned HTTP 200 for `GET /user`
+with login `Ch3nT0`, but HTTP 404 for both `GET /repos/Ch3nT0/k05-rbac-1019a`
+and that repository's Actions secret public-key endpoint. GitHub indicated
+`metadata=read` as the accepted repository permission. This verifies the
+credential is active but **does not** isolate missing Actions Secrets permission:
+the private test repository itself is outside the token's accessible scope.
+The owner must select `k05-rbac-1019a` under this fine-grained token's
+Repository access, leaving only Metadata read, before the O03-07 secret API
+denial can be attributed to the missing Secrets permission. No repository or
+secret write was attempted; O03-04/O03-07 stay partial.
+
+After the owner corrected Repository access, the same read-only requests were
+rerun: `GET /user` returned HTTP 200 with login `Ch3nT0`, `GET
+/repos/Ch3nT0/k05-rbac-1019a` returned HTTP 200, and `GET
+/repos/Ch3nT0/k05-rbac-1019a/actions/secrets/public-key` returned HTTP 403.
+GitHub's accepted-permissions header for the denied endpoint was
+`secrets=read`. This now isolates a **valid, repository-scoped token lacking
+Actions Secrets read permission** and supplies live API evidence for O03-07's
+denial phase. The file remained mode `0600`; no token value, response body,
+repository mutation or secret write was output. A full isolated Scaffolder
+task and recovery are still required to close O03-07; O03-04 still requires an
+actually expired credential rather than this valid, scope-limited token.
+
+An opt-in action-level live check was added at
+`packages/backend/src/scaffolderGithubSecrets.live.test.ts`; its request
+wrapper rejects every non-GET call. The first attempt after the owner reported
+enabling `Contents: Read` still received HTTP 403 on each of the three
+repository contents checks, including after a short retry. The action failed
+at `phase=validate-target` with a redacted `HTTP 403` diagnostic; it did not
+reach `get-public-key` or any mutation. This is a valid fail-closed result,
+and showed why the fixture's effective Contents permission had to be corrected
+before the single-token O03-07 action-level check. Ordinary secret-provisioning
+regression tests passed 18/18; TypeScript passed.
+
+To continue safely without changing the production backend token, a second
+run used a **split read-only fixture**: the existing backend credential read
+the three ownership/CI-gate files, and the limited token made only the
+Actions secret public-key request. Both API clients shared a GET-only request
+wrapper; every mutator was replaced with a function that throws before an
+HTTP request. The real action handler validated the target, then failed at
+`phase=get-public-key`, `Failure category: HTTP 403`; it produced no action
+output. The focused live test passed **1/1** and TypeScript passed. This
+demonstrates the action's redacted, fail-closed behavior against GitHub's
+actual Secrets permission denial, but is **not** a full Scaffolder task or
+successful production recovery. The live test remains explicit opt-in and is
+skipped by the ordinary test suite.
+
+After the owner enabled the correct `Contents: Read` permission, the same
+fine-grained token returned HTTP 200 for all three validation files and HTTP
+403 for the Actions secret public-key endpoint (`secrets=read` required). The
+opt-in test was simplified to use **that one limited token for all four GETs**;
+the production credential is no longer read by this test. The real action
+handler reached `phase=get-public-key`, returned a redacted `HTTP 403` failure,
+produced no output, and made no write request. Focused live test **1/1 pass**;
+TypeScript, ESLint and Prettier checks passed. This closes the single-token
+action-level denial check, while the full Scaffolder task plus recovery remains
+open. The earlier split-fixture result is retained above as test history.
+
+On 21 October, a rerun from the Backstage workspace showed the opt-in test was
+being skipped because its credential path depended on the current working
+directory. The test now resolves the private fixture relative to its source
+file. The same one-token, GET-only action check passed **1/1** alongside
+**18/18** ordinary secret-action tests. No production credential or resource
+was changed. This fixes test execution, not the remaining full-task recovery
+acceptance.
+
 ## Live direct wrong-owner task — 2026-10-20 UTC
 
 Authenticated user `user:default/k05-user-a` submitted the live
@@ -172,9 +266,41 @@ The bounded Playwright run passed 1/1 in 24.1 seconds with no retries. The
 test is retained at `packages/app/e2e-tests/o03-micro-access.test.ts` and skips
 when the local private A/B credential fixtures are absent. No app, repository,
 cluster resource or identity was modified. This closes the live A/B direct
-Catalog/Kubernetes read boundary. The separate wrong-owner direct task above
-covers one scaffolder mutation denial; unauthorized-user mutation, revocation
-and native-tool ACL remain outside this A/B check, so O02 and O03 stay open.
+Catalog/Kubernetes read boundary. The separate direct-task cases cover
+wrong-owner and unrelated-user Scaffolder mutation denial; revocation and
+native-tool ACL remain outside this A/B check, so O02 and O03 stay open.
+
+## Live unauthorized-user direct Scaffolder mutation — 2026-10-21 UTC
+
+Authenticated unrelated user `user:default/k05-user-b` submitted the live
+`template:default/microservice-gitops` task directly through
+`POST /api/scaffolder/v2/tasks`, bypassing the wizard, for existing app
+`k05-rbac-1019a`. The request used the valid shared owner
+`group:default/backstage-users`, so owner-membership validation could not mask
+the project-identity check. Creator A's registry binding, the app repository
+HEAD and the shared GitOps `apps/k05-rbac-1019a` directory listing were
+captured before the request.
+
+Task `a566822f-dd0e-4b7e-85d3-46497ca4f878` reached `failed` at `app-target`
+with the redacted ownership-collision diagnostic `belongs to another
+application request`. Every later mutation step was `skipped`: app/GitOps
+render, repository publication, GitOps reservation, Actions-secret
+provisioning and catalog registration. The app repository HEAD and the sorted
+GitOps path file/type/SHA listing were identical after the task. Creator A's
+registry view was identical, user B still saw zero rows for the app, and the
+global registry retained exactly one row for it. Public `/health` returned 200
+and the API Deployment remained 1/1 Ready and Available.
+
+The repeatable Playwright case is in
+`packages/app/e2e-tests/o03-micro-access.test.ts`. The corrected focused live
+run passed 1/1 in 19.3 seconds with retries, screenshots, traces and video
+disabled and a 120-second outer bound. An earlier run created task
+`2e96bd77-e02b-4536-94e2-342336000bc5`, which reached the same safe denial;
+its initial assertion represented the GitOps directory incorrectly, so the
+stronger file/type/SHA assertion was added and rerun. Neither task created a
+repository, GitOps path, secret, workflow, catalog entity or new registry row;
+there was no downstream fixture to delete. Scaffolder task records remain as
+the intended audit evidence.
 
 ## Failure matrix
 
@@ -185,18 +311,18 @@ passes.
 | ID | Case / fixture | Expected | Actual and evidence | Result | Remediation / owner |
 | --- | --- | --- | --- | --- | --- |
 | O03-01 | Authorized user / K06 app | One app repo, shared path, build and healthy deploy | K06 trace passed historically; current `k05-rbac-1019a` baseline is `Synced Healthy`, API 1/1 | Pass (live happy path) | Mạnh; K06 descriptor PR 1 still needs independent review |
-| O03-02 | Unauthorized user | Backend denies and creates nothing | Live separate user A/B sessions: B received Catalog 404 and Kubernetes workload-query 400 while A received 200/200; anonymous lookup returned 401; task policy denials reran locally | Pass for direct read boundaries; scaffold mutation and O02 gate open | Thực completes broader O02 revoke/native-tool matrix; Mạnh retains scaffold mutation check |
+| O03-02 | Unauthorized user | Backend denies and creates nothing | Live user B received Catalog 404 and Kubernetes workload-query 400, then direct task `a566822f-dd0e-4b7e-85d3-46497ca4f878` failed at `app-target`; all mutation steps skipped and app repo HEAD, GitOps path listing and registry views stayed identical | Pass for portal read and direct Scaffolder mutation boundaries; O02 gate remains open | Thực completes broader O02 revoke/native-tool matrix |
 | O03-03 | Wrong owner/direct request | Reject before publish outside central owner | Live direct task `330fed2f-1164-4695-ab4f-1e3ac8807c11` failed at `app-target`; later steps skipped, authenticated repository lookup stayed 404 and registry row count stayed zero | Pass (live controlled task) | Thực retains broader production/native-tool auth boundary |
-| O03-04 | Expired central credential | Redacted step error plus partial-resource report | Live GitHub `GET /user` with a disposable invalid credential returned 401; regression tests confirm redacted 401/403 and no project reservation/publish; real credential was not altered | Partial; expired-credential task still open | Thực supplies controlled credential fixture |
+| O03-04 | Expired central credential | Redacted step error plus partial-resource report | Live GitHub `GET /user` with a disposable invalid credential returned 401; regression tests confirm redacted 401/403 and no project reservation/publish; real credential was not altered | Partial; expired-credential task still open | Thực supplies controlled credential fixture; owner confirmed no expired PAT is available on 21 October |
 | O03-05 | Existing app repo/path | Idempotent exact retry; reject foreign ownership without overwrite | Exact-owner repo reuse, foreign-owner refusal, render-target refusal, identical path retry and foreign path collision passed with zero unauthorized writes | Pass (isolated) | Mạnh; retain isolated fixture unless a disposable live repository is required |
 | O03-06 | Shared-path reserve conflict/retry | Retry from fresh HEAD, no duplicate/loss | Non-fast-forward retry used the new head; unchanged-ref failure remained explicit | Pass (isolated) | Mạnh; no force push permitted |
-| O03-07 | Secret API failure | Stop CI, report phase/recovery, no false completion | Live read-only public-key request with invalid credential returned 401; regression tests confirm `get-public-key` phase, no secret writes/CI dispatch; missing confirmation, timeout and retry contracts passed | Partial live denial; full task/recovery open | Thực owns controlled live credential/API fixture |
+| O03-07 | Secret API failure | Stop CI, report phase/recovery, no false completion | One valid fine-grained token read the three repo validation files (HTTP 200) but Actions secret public-key returned 403 (`secrets=read` required); the real action handler reported `phase=get-public-key`, HTTP 403, with no output/write; 1/1 focused live and 18/18 regression tests passed | Single-token live action-level denial verified; full isolated task/recovery open | Thực/Mạnh run a controlled Scaffolder task and verify recovery |
 | O03-08 | Catalog registration failure | Preserve created resources and allow idempotent registration retry | Temporary failure, response-loss recovery, exhaustion, exact-location reuse, arbitrary-target denial and owner mismatch passed | Pass (isolated) | Mạnh; descriptor PR 1 remains independently review-gated |
 | O03-09 | Build failure | Do not publish/deploy failed image; healthy version remains | K03 recorded controlled live build failure and recovery; live workloads remain healthy | Pass (historical live + baseline rerun) | Mạnh; no open remediation |
 | O03-10 | GitOps conflict/concurrent update | Bounded fresh-HEAD retry, scoped image diff, never force-push | Updater and shared-path conflict/isolation tests passed | Pass (local) | Mạnh |
 | O03-11 | Private-image pull failure | Diagnostic event, corrected access, healthy rollout | Existing private Docker Hub image failed with `ErrImagePull` and an authentication-denial event in an isolated namespace; a namespace-scoped pull secret restored a Pod with HTTP readiness; fixture deleted | Pass (live) | Mạnh; no app workload was changed |
 | O03-12 | Argo sync failure | Revision/resource diagnostic and verified recovery | Live missing-path injection produced `ComparisonError`; recovered in 7 seconds with both app snapshots unchanged | Pass (live) | Mạnh; recovery is restore path and reconcile |
-| O03-13 | Credential leakage | No credential in logs or generated repositories | Exact-value comparison on 20 October found zero matches across the current credential set, all available CI runs, generated-repository histories, task records/events, runtime logs and workspace source; see coverage below | Pass for current known credentials and available sources | Re-scan after credential/source inventory changes |
+| O03-13 | Credential leakage | No credential in logs or generated repositories | Exact-value comparison on 20 October found zero matches across the current credential set, all available CI runs, generated-repository histories, task records/events, runtime logs and workspace source; 21 October incremental scan found zero matches for the newly added limited token in workspace, task safe fields/events and current container logs | Pass for current known credentials and available sources | Re-scan after credential/source inventory changes |
 
 ## Leakage scan and limits
 
@@ -264,14 +390,32 @@ environment and private credential files against all 10 changed workspace
 files. It found zero matches. The earlier remote repository and CI inventory
 was unchanged; the incremental scan does not claim to recheck future runs.
 
+After the 21 October direct-task fixtures, the same 36 current values were
+compared in memory against all 364 Scaffolder event bodies and the safe
+`spec`/`state`/`workspace` fields of all 14 task records. The protected
+`tasks.secrets` column was excluded. The scan returned zero exact matches;
+it did not reread unchanged remote repositories or CI archives.
+
+After adding the fine-grained O03 token fixture, an incremental read-only scan
+compared its exact bytes in memory against 235 tracked/untracked source files,
+Scaffolder event bodies and safe task fields, and Docker logs from 15 current
+platform containers. Matches: **0** in each source. The fixture file itself
+and protected `tasks.secrets` column were excluded as credential stores. This
+scan did not re-download remote repository history or CI archives; their
+20 October coverage remains the last full inventory.
+
 ## Open acceptance work
 
 - Receive O02's completed production auth/config baseline; the two ordinary
-  identities already passed direct Catalog/Kubernetes reads and the controlled
-  wrong-owner task passed; the unauthorized-user scaffolder mutation and
-  native-tool ACL cases remain.
-- Use a controlled expired or scope-limited central credential and secret API
-  fixture without changing the production credential.
+  identities passed direct Catalog/Kubernetes reads, and controlled wrong-owner
+  and unauthorized-user direct Scaffolder tasks passed; native-tool ACL remains.
+- O03-04 needs an actually expired GitHub PAT for a controlled full-task check.
+  The owner confirmed on 21 October that none is available. The invalid-token
+  401 check does not satisfy the expired-token fixture requirement.
+- O03-07 has a valid limited token and a repeatable live action-level 403
+  check. A full Scaffolder task that fails at Secrets and a successful retry
+  from that checkpoint remain open. The current failed-task inventory contains
+  no Secrets-stage checkpoint; it cannot prove that recovery path.
 - Re-run the exact-value scanner if credential values or the generated repo/CI
   inventory changes; the current known set and all available runs passed.
 - Rerun every case whose implementation changes and record the fixing revision.

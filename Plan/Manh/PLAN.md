@@ -292,6 +292,10 @@ fallback dù runtime đã nhận public URL đúng. Không có merge để refre
 K06 catalog, O01.1 và O01.2 tiếp tục mở cho đến khi có review độc lập, merge và
 đối chiếu catalog sau refresh; O01.3/O01.4 vẫn đạt.
 
+**Đối chiếu 2026-10-21:** GitHub API xác nhận cả ba PR descriptor vẫn `open`,
+unmerged, `blocked`, 0 review/approval và head SHA không đổi. Vì vậy K06/O01
+vẫn chờ reviewer độc lập; không hạ branch protection để làm demo O04.5.
+
 ## 11. O03-MICRO — E2E và failure paths Microservice
 
 **Dependencies:** K06 và O02 của Thực; không chờ M04 của Thuận.
@@ -299,8 +303,9 @@ K06 catalog, O01.1 và O01.2 tiếp tục mở cho đến khi có review độc 
 
 ### Chuẩn bị và chạy test
 
-- [ ] O03.1: Nhận production auth/config từ Thực và baseline Microservice;
-  xác nhận luồng Microservice healthy trước khi inject lỗi.
+- [x] O03.1: Nhận production auth/config từ Thực và baseline Microservice;
+  xác nhận luồng Microservice healthy trước khi inject lỗi. Bàn giao áp dụng
+  cho Backstage/Argo; O02 native-tool ACL vẫn mở.
 - [x] O03.2: Chuẩn bị tài khoản được phép/không được phép, repo names dành
   cho test, fixtures lỗi, checkpoint và cách phục hồi từng case.
 - [ ] O03.3: Chạy từng case trong bảng dưới trên môi trường test phù hợp;
@@ -339,7 +344,7 @@ revision sửa; rerun result; timestamps`.
 case lỗi đã được rerun sau sửa, logs/generated files không chứa credentials.
 Bàn giao matrix và diagnostics cho O04-MICRO.
 
-**Trạng thái 2026-10-20:** Doing. Hai Application mẫu đã được gỡ khỏi K3s ngày
+**Trạng thái 2026-10-21:** Doing. Hai Application mẫu đã được gỡ khỏi K3s ngày
 2026-10-17; failure/recovery của chúng là bằng chứng lịch sử. Baseline hiện tại
 `k05-rbac-1019a` được xác nhận read-only là `Synced Healthy`, API 1/1. Tám suite
 failure contract đạt 89/89 test; scan value-free đạt 0 high-confidence hit trên
@@ -358,8 +363,23 @@ API với hai user thường đạt: A đọc Catalog/Kubernetes 200/200, B bị
 404/400. Direct scaffolder task `330fed2f-1164-4695-ab4f-1e3ac8807c11`
 với owner ngoài membership bị từ chối ngay tại `app-target`; mọi bước ghi tiếp
 theo bị skip, GitHub lookup trước/sau đều 404 và registry không có project row.
-O02 native-tool ACL còn chờ, nên
-O03.1/O03.3/O03.5 và tiêu chí Done chưa được đánh dấu.
+User B sau đó thử sửa trực tiếp app của A qua task
+`a566822f-dd0e-4b7e-85d3-46497ca4f878`; backend từ chối tại `app-target`, mọi
+bước mutation sau bị skip, app repo HEAD, file/type/SHA của GitOps path và hai
+registry view giữ nguyên. Ca này đạt 1/1 trong 19.3 giây, retry tắt và timeout
+ngoài 120 giây; app vẫn health 200, Deployment 1/1. Không có repo/path/secret,
+catalog entity hoặc registry row mới để cleanup. Token GitHub giới hạn độc lập
+đã qua ca action-level Secrets HTTP 403 bằng cùng một token (không ghi secret
+hoặc bật CI); full Scaffolder task/recovery O03-07 và token thật sự hết hạn
+O03-04 vẫn mở. Thực đã bàn giao baseline auth/config cho phạm vi Backstage và
+Argo; lần kiểm tra 21/10 xác nhận app mẫu `Synced Healthy`, Deployment 1/1,
+portal/API HTTP 200, nên O03.1 đã đạt. O02 native-tool ACL còn chờ, vì vậy
+O03.3/O03.5 và tiêu chí Done chưa được đánh dấu.
+Rerun 21/10 sửa đường dẫn fixture của test O03-07 để bài test opt-in thật sự
+chạy từ workspace: live 1/1 và unit 18/18 pass. Scan bổ sung token giới hạn
+trong 235 file source, Scaffolder event/safe fields và log 15 container đều
+0 match. Chủ repo xác nhận chưa có PAT hết hạn; kho task hiện không có checkpoint
+Secrets để thử full-task retry. Hai ca O03-04/O03-07 vẫn chưa đủ nghiệm thu.
 Xem [evidence O03-MICRO](evidence/O03-MICRO.md).
 
 ## 12. O04-MICRO — Runbook và demo
@@ -403,6 +423,15 @@ cho namespace `demo-*` và Grafana có dashboard workload; app template chưa ph
 Alloy nhưng log cũ không được backfill. Xem
 [evidence monitoring](evidence/APP_MONITORING.md). Các checkbox
 collection/incident dưới đây giữ mở.
+
+**Tiến độ 2026-10-21:** Skeleton Node.js/Python/Java đã có metrics HTTP riêng
+cổng 9090, nhãn app/service/environment/version/status và Service annotations;
+source SHA được đưa vào image lúc CI build. Test ba runtime, renderer, validator,
+TypeScript và `promtool check metrics` đạt; xem
+[evidence monitoring](evidence/APP_MONITORING.md).
+Backend mới chưa deploy, Prometheus chưa discovery app động, app đang chạy chưa
+dùng image mới và
+monitoring isolation của O02 chưa chốt, nên chưa tick collection/incident.
 
 - [ ] Nhận schema/labels, retention và data exposure policy từ Thực trước
   khi cấu hình collection; ghi field nào đã có, field nào còn thiếu.

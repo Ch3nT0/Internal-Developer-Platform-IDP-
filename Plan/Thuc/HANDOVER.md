@@ -1,16 +1,24 @@
-# Bàn giao phần việc Thực — cập nhật 2026-10-16
+# Bàn giao phần việc Thực — cập nhật 2026-10-21
 
 ## Điểm kiểm tra
 
 - [Evidence theo từng task](evidence/README.md) là nơi kiểm tra kết quả,
   bằng chứng và phần còn mở. [TASKS.md](../TASKS.md) giữ checklist nghiệm thu tổng.
-- Bản source nằm trong working tree, chưa commit/push. Dùng `git status --short`
-  và `git diff` từ `END`; file mới được liệt kê riêng trong status.
+- Baseline A02/O02 đã có trong lịch sử Git; kiểm tra thay đổi mới bằng
+  `git status --short` và `git diff` từ `END` trước khi lấy làm mốc triển khai.
 - Runtime Backstage đã cập nhật và kiểm chứng; Ollama/Loki phục vụ AI Ops chạy
   private. Service demo, scrape config và code nghiệm thu mới đã gỡ theo yêu cầu.
   Repo/task `thuc-live-1015` được ghi là dấu vết lịch sử; chưa triển khai K3s.
 
 ## Contract cho Thuận/Mạnh
+
+Baseline production đã đối chiếu ngày 21/10 trong [O02](evidence/O02.md):
+Backstage từ chối anonymous, tách đọc app của creator A và user B ở direct
+Catalog/Kubernetes API; user B không thể khởi tạo mutation Scaffolder cho app
+của A. Argo CD từ chối mặc định, creator A chỉ `get` app trong AppProject,
+user B không `get` được, cả hai không `sync` được; admin xem app. Thuận/Mạnh có
+thể dùng các contract đã kiểm chứng này để chạy O03 trong phạm vi portal và
+Argo. Không coi Grafana/Vault hoặc raw monitoring là project-scoped.
 
 | Contract | Triển khai hiện tại | Tích hợp tiếp |
 | --- | --- | --- |
@@ -72,12 +80,12 @@ membership trên realm hiện có. Cấu hình AI runtime: [README](../../Platfo
 
 | Việc | Đầu vào/người phụ trách | Trạng thái |
 | --- | --- | --- |
-| Native Argo policy | Thực/Mạnh/operator | Source đã sửa; lệnh apply runtime bị từ chối, chưa áp; không tự chạy lại |
+| Native Argo policy | Thực/Mạnh/operator | Đã áp runtime và nghiệm thu A/B/admin cho app `k05-rbac-1019a`; app mới vẫn cần provision group/AppProject riêng và test lại |
 | Native Vault/Grafana, monitoring tenant boundary | Thực và người phụ trách tool | Chưa triển khai đủ; raw shared metrics/alerts vẫn chỉ dành cho admin |
-| Claims/revoke/expiry và user A/B runtime matrix | Thực/operator | Đã có kết quả unit; cần nghiệm thu runtime đầy đủ |
+| Claims/revoke/expiry và user A/B runtime matrix | Thực/operator | A/B, unmapped, thiếu claims và disable/revoke đã nghiệm thu trong [A02](evidence/A02.md); natural session expiry còn mở |
 | SSH secret contract và monolithic | Thuận + Thực | Chưa có M04 và credential/contract SSH được bàn giao |
-| K3s end-to-end, creator/ACL cho app cũ | Mạnh + admin | K06 chưa nghiệm thu; creator cũ cần admin xác minh |
+| K3s end-to-end, creator/ACL cho app cũ | Mạnh + admin | App mới `k05-rbac-1019a` có forward trace và ACL; K06 còn chờ review descriptor/catalog link. Creator app cũ cần admin xác minh, không tự suy từ repo owner |
 | Telemetry template, deploy/events/CPU/memory | Thực + Thuận/Mạnh | Fixture request/log/latency đã kiểm chứng và gỡ; chưa đủ nguồn thực cho các adapter còn lại |
-| AI07 Docker và K3s demo | Thực, cần Thuận/Mạnh | Người dùng xác nhận M04/K06 chưa có; ghi rõ đang chờ |
+| AI07 Docker và K3s demo | Thực, cần Thuận/Mạnh | K06 microservice còn chờ review descriptor/catalog link; M04 monolithic và dữ liệu telemetry cần cho demo vẫn chưa được nghiệm thu |
 
 Không task tổng nào được đóng chỉ bằng code, fixture hoặc việc SSO đăng nhập được.

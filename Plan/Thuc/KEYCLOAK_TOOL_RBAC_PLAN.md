@@ -1,7 +1,8 @@
 # Kế hoạch Keycloak SSO và phân quyền các tool theo project
 
-**Trạng thái:** Doing — Backstage identity/registry/policy đang kiểm chứng;
-Argo OIDC đã có bằng chứng một phần, các tool còn lại chưa nghiệm thu. **Chủ trì:** Thực (identity/O02),
+**Trạng thái:** Doing — Backstage đã qua ma trận A/B direct API; Argo CD
+đã qua ma trận A/B/admin cho app `k05-rbac-1019a`; Grafana/Vault và tenant
+boundary monitoring chưa nghiệm thu. **Chủ trì:** Thực (identity/O02),
 Mạnh (Argo CD/K3s), người phụ trách monitoring và Vault cùng tích hợp.
 
 ## 1. Quy tắc truy cập đích

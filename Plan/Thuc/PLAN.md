@@ -146,8 +146,9 @@ Argo CD, Prometheus và Alertmanager có [kế hoạch riêng](KEYCLOAK_TOOL_RBA
   restart giữ catalog/task/session state cần thiết.
 - [x] Chốt external URLs, TLS/proxy headers, callback URL và production
   session secret; test login/logout qua URL ngoài thực tế.
-- [ ] Thay allow-all bằng role/group permission policy từ A02/A04;
+- [x] Thay allow-all ở Backstage bằng role/group permission policy từ A02/A04;
   kiểm tra anonymous, user không quyền, authorized và direct backend requests.
+  Phạm vi native tool nằm ở checkbox kế tiếp, chưa nghiệm thu toàn hệ thống.
 - [ ] Đồng bộ `createdBySub`/project registry từ backend sang các tool: admin
   xem mọi project, user read-only chỉ xem project do mình tạo; test deep link,
   API và thu hồi quyền theo ma trận trong kế hoạch Keycloak tool RBAC.
@@ -157,7 +158,9 @@ Argo CD, Prometheus và Alertmanager có [kế hoạch riêng](KEYCLOAK_TOOL_RBA
   ít nhất restore/restart trên môi trường phù hợp.
 - [x] Rà logs/config/repository để không lộ DB password, session secret,
   GitHub token hoặc Keycloak credentials.
-- [ ] Bàn giao production auth/config baseline cho Thuận và Mạnh chạy O03.
+- [x] Bàn giao production auth/config baseline và ranh giới quyền đã nghiệm thu
+  cho Thuận và Mạnh chạy O03; phần native-tool ACL còn mở được ghi rõ trong
+  [O02 evidence](evidence/O02.md) và [HANDOVER](HANDOVER.md).
 
 **Done/evidence:** restart giữ state, URLs/auth hoạt động và quyền đúng policy.
 

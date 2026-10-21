@@ -50,9 +50,19 @@ the remote ref changed. The task outputs show app repository URL, shared GitOps
 repository/path/commit/reservation state and catalog entity when their steps
 complete.
 
-All services listen on port 8080 and expose `GET /health`. Their Dockerfiles
-run tests during build. The app's current workflow checks structure only;
-Docker Hub publication and GitOps image updates remain K03/K04 work.
+All services listen on port 8080 and expose `GET /health`. They also expose
+Prometheus request count and duration on a separate port 9090. The public
+Ingress targets only the HTTP port; the generated ClusterIP Service marks its
+metrics port for internal scraping. The metrics labels are limited to app,
+service, environment, source-SHA version and HTTP status. Health probes are
+excluded from request counts. The image workflow supplies the source SHA as a
+build argument, so each service reports the version actually built. Their
+Dockerfiles run tests during build.
+
+Metrics exposure in a newly generated app does not itself configure Prometheus
+discovery or project-scoped access to the shared datasource. Those collection
+and authorization gates must be validated before treating AI Ops request/error
+or latency results as live evidence.
 
 For local schema checks, from `Platform/backstage` run:
 
