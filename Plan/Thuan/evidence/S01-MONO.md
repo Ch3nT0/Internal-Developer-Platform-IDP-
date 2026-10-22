@@ -4,13 +4,14 @@
 
 The separate template lives in
 `Platform/backstage/examples/templates/monolithic`. Its only publish source is
-`skeleton/app`, which contains a Node.js application and catalog descriptor;
+the rendered `app` root, which combines common catalog/CI/deploy files with
+exactly one selected Node.js, Python or Java runtime;
 there is no Microservice `services/` tree or GitOps root. The descriptor's
 first step uses the existing `portal:github:repo-target` action; the wizard
 has no GitHub-owner parameter. `publish:github` takes that action's repo URL
 and `sourcePath: ./app`. This is the A03/A04 owner boundary in the planned
-flow. The live wizard has only application name, description, Catalog owner,
-and system fields; GitHub owner and SSH target are not developer inputs.
+flow. The live wizard has application name, description, Catalog owner, system
+and runtime fields; GitHub owner and SSH target are not developer inputs.
 
 The focused Backstage render test parsed the v1beta3 descriptor, rendered a
 sample `orders-mono` app through the installed `fetch:template` action and

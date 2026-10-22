@@ -1,6 +1,6 @@
 # Monolithic Docker/SSH runbook
 
-**Status (2026-10-22):** operator draft. The live scaffold and portal CI view have been verified; image publish, Docker host rollout, second code change and independent reproduction are still pending.
+**Status (2026-10-22):** operator draft. Python scaffold, image publish and first healthy Docker host rollout have been verified; the second code change is in a PR awaiting review, and independent reproduction is still pending.
 
 ## Boundaries and prerequisites
 
@@ -40,3 +40,14 @@ For persistent data, use the allocated named volume mounted at `/app/data`. Back
 `mono-live-1021a` has a valid scaffold, private GitHub source repository, secret metadata and portal CI visibility. Its Docker Hub image repository is public and anonymously readable, with no tag yet. The initial run failed before push because Buildx was missing for GHA cache export. [PR #1](https://github.com/Ch3nT0/mono-live-1021a/pull/1) carries the fix and requires one approving review before merge. No digest, live app container, second code update or independent operator reproduction can be claimed yet.
 The [PR test run](https://github.com/Ch3nT0/mono-live-1021a/actions/runs/39707769713)
 passed; build and deploy were correctly skipped on the PR ref.
+
+`mono-python-1022a` now provides a healthy first-release baseline. Its
+[Actions run](https://github.com/Ch3nT0/mono-python-1022a/actions/runs/39711983247)
+published source SHA `b081bf1c516ff2cedd70762391bc52dd04c14948`
+at digest
+`sha256:1b0468667e1ebbbf908614269e1153e85dbd4f21198833df1523a99bbf4ca25d`;
+the Docker host runs that image healthy on loopback port 18081. The first
+deploy attempt exposed a `/version` JSON spacing mismatch; the host helper
+was fixed and rerun attempt 2 succeeded. A visible second source change is in
+[Python PR #1](https://github.com/Ch3nT0/mono-python-1022a/pull/1), whose
+PR test passed. It needs review before a second host release can be verified.

@@ -11,9 +11,10 @@ separate backend action provisions Docker Hub and SSH credentials after
 publishing and before catalog registration. The workflow builds an immutable
 image and deploys via pinned SSH to a platform-owned forced-command helper.
 The backend SSH values and approved host allocation must be installed before
-anyone uses the wizard. The existing Node.js sample was scaffolded live, but
-its first successful image/deployment is still pending the protected-branch
-review. Python and Java have local render/container evidence only.
+anyone uses the wizard. The Node.js sample was scaffolded live but its
+protected-branch fix awaits review. A new Python sample completed image
+publish and a healthy first SSH deploy; its second source update awaits review.
+Java has local render/container evidence only.
 
 The common files are in `skeleton/app`; selected source is copied from exactly
 one of `skeleton/nodejs`, `skeleton/python` or `skeleton/java`. Each generated

@@ -56,6 +56,15 @@ suite passed 6/6, TypeScript compilation passed, and the corrected backend was
 rebuilt/restarted with readiness HTTP 200. This covers render-phase recovery;
 it does not prove live publish/secret/catalog failure recovery.
 
+A new live Python task `53598f67-72aa-4552-a951-a63559504f05` failed at
+`portal:monolithic:render-app` because the explicit Scaffolder permission
+allowlist omitted that action. GitHub and Docker Hub both returned 404 for
+`mono-python-1022a` before retry. The policy was corrected and the same task
+ID retried from its checkpoint. It completed with one private GitHub repo, one
+public Docker Hub repository and one Catalog component. This confirms
+render-phase live recovery without creating a duplicate; controlled live
+secret/catalog failure retries remain outstanding.
+
 For each live failure, capture the Backstage task ID, repository URL if
 created, failing step/phase, which fixed secret **names** remain unconfirmed,
 catalog entity ref/location if registered, and the retry checkpoint. Do not

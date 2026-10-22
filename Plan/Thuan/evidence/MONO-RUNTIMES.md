@@ -25,5 +25,6 @@ Verification:
 
 The existing Node.js repository `Ch3nT0/mono-live-1021a` is unchanged and
 still waits for PR #1 review before its first successful image/deploy.
-Python and Java have been verified by local render/container tests; a new live
-scaffold and GitHub Actions publish/deploy for each are still unverified.
+Python subsequently completed a live scaffold, GitHub Actions image publish
+and first SSH deploy in `Ch3nT0/mono-python-1022a`; see [M04](M04.md).
+Java still has local render/container evidence only.

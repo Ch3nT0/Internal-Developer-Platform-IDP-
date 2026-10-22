@@ -92,13 +92,10 @@ M02–M04 delivery vẫn riêng; xem [evidence M01](evidence/M01.md).
 **Done/evidence:** image/tag tồn tại ở Docker Hub. Lưu workflow URL, commit SHA,
 tag/digest và kết quả các test lỗi.
 
-**Trạng thái 2026-10-22:** Doing. Repo thật đã có secrets và gate. Run
-`39580870611` fail trước push vì thiếu bước setup Buildx cho GHA cache; đã sửa
-template và mở PR #1 trên repo app. Docker Hub repo của app đã tạo public;
-action provision sẽ tự tạo repo public cho app mới. `main` yêu cầu một
-approving review nên
-chưa có image/digest hoặc deploy. PR #1 đã thêm job test độc lập với secret;
-run `39707769713` pass, build/deploy được skip đúng trên PR. Xem
+**Trạng thái 2026-10-22:** Doing. Node.js sample `mono-live-1021a` vẫn chờ
+review PR #1. App Python mới `mono-python-1022a` chạy thật: run
+`39711983247` attempt 2 build/push tag SHA và digest rồi deploy healthy; repo
+Docker Hub public. Test invalid credential và build failure riêng vẫn mở. Xem
 [evidence M02](evidence/M02.md).
 
 ## 5. M03 — SSH deploy và recovery
@@ -120,13 +117,11 @@ run `39707769713` pass, build/deploy được skip đúng trên PR. Xem
 **Done/evidence:** version mới chạy trên host; lỗi deploy phục hồi được.
 Lưu deploy job, image trước/sau, health result và rollback result.
 
-**Trạng thái 2026-10-22:** Doing. Workflow, SSH client và platform-owned host
-helper đã được cài trên VPS; local Docker fixture xác nhận deploy hai version, lỗi
-version rollback về bản khỏe,
-pull lỗi giữ bản khỏe. SSH wrapper dùng known-hosts pinning; test mô phỏng
-exit 255 và SSH localhost mismatch/unreachable đạt. SSH secret/host contract
-mới đã provision trên VPS, secret names có trong repo thật; chưa deploy một
-image thật do M02 đang chờ PR. Xem
+**Trạng thái 2026-10-22:** Doing. App Python đã pull digest thật và chạy healthy
+trên VPS tại loopback port 18081, source SHA và digest khớp Actions. Deploy đầu
+fail do parser `/version` không chấp nhận khoảng trắng JSON; đã sửa host helper,
+rerun failed job thành công. Còn kiểm tra cập nhật version, SSH failure và
+rollback trên baseline live. Xem
 [evidence M03](evidence/M03.md).
 
 ## 6. S03-MONO — Retry và partial failure
@@ -167,7 +162,7 @@ O03-MONO và một đầu vào cho AI01/AI07 của Thực.
   component → output; chỉ định source path và fixed central owner.
 - [x] Scaffold bằng authorized user; kiểm tra repo thuộc central account,
   contents đúng, secret names tồn tại và generated component owner đúng.
-- [ ] Xác nhận Actions build/push image rồi SSH deploy; kiểm tra service health
+- [x] Xác nhận Actions build/push image rồi SSH deploy; kiểm tra service health
   và đối chiếu source SHA, image digest, container image trên host.
 - [ ] Push code change thứ hai có version quan sát được; kiểm tra workflow và
   server thật sự chạy version mới, không chỉ thấy job xanh.
@@ -175,6 +170,11 @@ O03-MONO và một đầu vào cho AI01/AI07 của Thực.
   timestamp, health/version evidence và limitations.
 
 **Done/evidence:** scaffold → một repo → deploy → code update → healthy chạy thật.
+
+**Trạng thái 2026-10-22:** Python `mono-python-1022a` hoàn tất scaffold và
+first deploy, task `53598f67-72aa-4552-a951-a63559504f05`; PR #1 của repo
+Python chứa thay đổi thứ hai, PR test pass nhưng branch rule đang chờ review.
+Xem [evidence M04](evidence/M04.md).
 
 ## 8. O01-MONO — Portal visibility
 
