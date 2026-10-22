@@ -29,61 +29,80 @@ Done sau khi có kiểm thử và bằng chứng.
 
 **Dependency:** A03 của Thực. **Mở khóa:** M01 và S03-MONO.
 
-- [ ] Tạo riêng monolithic template root; thống nhất source root và danh sách
+- [x] Tạo riêng monolithic template root; thống nhất source root và danh sách
   file được sinh vào đúng một repository.
-- [ ] Khai báo metadata, parameters, owner entity ref và output links; validate
+- [x] Khai báo metadata, parameters, owner entity ref và output links; validate
   tên repo, app port, image name cùng các input có thể do developer chỉnh.
-- [ ] Dùng fixed central GitHub owner từ backend contract A03; kiểm tra wizard
+- [x] Dùng fixed central GitHub owner từ backend contract A03; kiểm tra wizard
   và task request không cho chọn owner publish tùy ý.
-- [ ] Register template vào catalog, validate descriptor/schema theo version
+- [x] Register template vào catalog, validate descriptor/schema theo version
   Backstage thực tế và kiểm tra discoverability.
-- [ ] Render bằng bộ input mẫu; xác nhận generated `catalog-info.yaml` có
+- [x] Render bằng bộ input mẫu; xác nhận generated `catalog-info.yaml` có
   owner đúng, URLs hợp lệ và không chứa secret hay file Microservice.
 
 **Done/evidence:** template tìm được trong portal, wizard chạy, descriptors
 validate và generated component owner đúng. Lưu kết quả render, discovery và
 file list.
 
+**Trạng thái 2026-10-22:** Done. Template hiển thị trong live catalog; wizard
+và task Keycloak thực tế tạo đúng một repo `Ch3nT0/mono-live-1021a` và
+component owner `backstage-users`. Lỗi policy `fetch:template` đã được sửa;
+task `3eee42c8-07cf-4a4d-9bfd-65c0cd4b9989` retry thành công từ checkpoint.
+Image/port do backend và host allocation chốt, không do developer chọn.
+Xem [evidence S01-MONO](evidence/S01-MONO.md).
+
 ## 3. M01 — Monolithic application skeleton
 
 **Dependency:** S01-MONO.
 
-- [ ] Tạo Node.js 22 HTTP service dùng port 8080, `/health`, JSON logs và
+- [x] Tạo Node.js 22 HTTP service dùng port 8080, `/health`, JSON logs và
   graceful shutdown theo tín hiệu dừng container.
-- [ ] Viết unit test có ý nghĩa cho service/health behavior và local README
+- [x] Viết unit test có ý nghĩa cho service/health behavior và local README
   gồm install, run, test, cấu hình port và response mẫu.
-- [ ] Viết Dockerfile chạy non-root, `.dockerignore` và `catalog-info.yaml`
+- [x] Viết Dockerfile chạy non-root, `.dockerignore` và `catalog-info.yaml`
   theo owner/link contract của S01-MONO.
-- [ ] Chạy install, unit test, HTTP health local, Docker build/run/health;
+- [x] Chạy install, unit test, HTTP health local, Docker build/run/health;
   kiểm tra stop sạch và không ghi secret vào logs.
-- [ ] Ghi image size, runtime user, startup behavior và limitations.
+- [x] Ghi image size, runtime user, startup behavior và limitations.
 
 **Done/evidence:** container build được và `/health` đáp ứng local. Lưu lệnh,
 exit status, health response, image size/runtime user.
+
+**Trạng thái 2026-10-21:** Done cho skeleton/container local. `npm ci` và 2/2
+unit test đạt; image Node.js 22 non-root build được, container `healthy`,
+`/health` và `/version` HTTP 200, SIGTERM exit 0. S01 live registration và
+M02–M04 delivery vẫn riêng; xem [evidence M01](evidence/M01.md).
 
 ## 4. M02 — Build/push Docker Hub
 
 **Dependency:** M01; secret provisioning lấy từ S02 của Thực khi tích hợp.
 
-- [ ] Tạo workflow chỉ build/push trên primary branch theo policy; chốt
+- [x] Tạo workflow chỉ build/push trên primary branch theo policy; chốt
   concurrency để các build gần nhau không triển khai ngược version.
-- [ ] Chạy test trước build/push; cấu hình workflow permissions tối thiểu.
+- [x] Chạy test trước build/push; cấu hình workflow permissions tối thiểu.
 - [ ] Dùng scoped Docker Hub credential từ S02, tag immutable bằng source SHA,
   lấy và ghi digest sau push; không lấy `latest` làm nguồn duy nhất.
-- [ ] Ghi naming, retention và cách tìm image từ source commit.
+- [x] Ghi naming, retention và cách tìm image từ source commit.
 - [ ] Test success, invalid registry credential, build failure; xác nhận
   failure không push image mới và logs không lộ secret.
 
 **Done/evidence:** image/tag tồn tại ở Docker Hub. Lưu workflow URL, commit SHA,
 tag/digest và kết quả các test lỗi.
 
+**Trạng thái 2026-10-22:** Doing. Repo thật đã có secrets và gate. Run
+`39580870611` fail trước push vì thiếu bước setup Buildx cho GHA cache; đã sửa
+template và mở PR #1 trên repo app. Docker Hub repo của app đã tạo public;
+action provision sẽ tự tạo repo public cho app mới. `main` yêu cầu một
+approving review nên
+chưa có image/digest hoặc deploy. Xem [evidence M02](evidence/M02.md).
+
 ## 5. M03 — SSH deploy và recovery
 
 **Dependency:** M02.
 
-- [ ] Chốt SSH user/port, host key từ kênh tin cậy, container name, Docker
+- [x] Chốt SSH user/port, host key từ kênh tin cậy, container name, Docker
   network/volume, host bind port và quyền deploy trên server.
-- [ ] Cấu hình host key pinning; dùng secret từ S02, không tắt host checking.
+- [x] Cấu hình host key pinning; dùng secret từ S02, không tắt host checking.
 - [ ] Pull đúng image immutable của M02; ghi lại known-good image/digest trước
   khi thay container và giữ dữ liệu/volume theo contract.
 - [ ] Thay container, kiểm tra `/health` với timeout/retry hữu hạn; chỉ báo
@@ -96,11 +115,20 @@ tag/digest và kết quả các test lỗi.
 **Done/evidence:** version mới chạy trên host; lỗi deploy phục hồi được.
 Lưu deploy job, image trước/sau, health result và rollback result.
 
+**Trạng thái 2026-10-22:** Doing. Workflow, SSH client và platform-owned host
+helper đã được cài trên VPS; local Docker fixture xác nhận deploy hai version, lỗi
+version rollback về bản khỏe,
+pull lỗi giữ bản khỏe. SSH wrapper dùng known-hosts pinning; test mô phỏng
+exit 255 và SSH localhost mismatch/unreachable đạt. SSH secret/host contract
+mới đã provision trên VPS, secret names có trong repo thật; chưa deploy một
+image thật do M02 đang chờ PR. Xem
+[evidence M03](evidence/M03.md).
+
 ## 6. S03-MONO — Retry và partial failure
 
 **Dependencies:** S01-MONO, S02 của Thực. **Mở khóa:** M04.
 
-- [ ] Liệt kê trạng thái repo name exists, publish lỗi, repo đã tạo nhưng
+- [x] Liệt kê trạng thái repo name exists, publish lỗi, repo đã tạo nhưng
   secret provisioning lỗi, catalog registration lỗi.
 - [ ] Với từng trạng thái, trả task ID, repo URL nếu đã tạo, bước thất bại,
   phần chưa hoàn thành và hướng recovery cụ thể.
@@ -116,14 +144,21 @@ Lưu deploy job, image trước/sau, health result và rollback result.
 **Done/evidence:** failure/retry contract có test, output nêu resource đã tạo
 và retry không duplicate hoặc mất resource.
 
+**Trạng thái 2026-10-22:** Doing. Đã lập failure matrix; action Monolithic
+riêng đã wire sau publish, cấp Docker Hub và SSH credentials từ backend rồi
+mới bật CI. Test local 59/59 cho guard publish, secret provisioning, catalog retry
+và render đạt. Task thật fail tại render rồi retry cùng task ID từ checkpoint
+đến khi tạo repo/component; chưa thử đủ các failure state live. Xem
+[evidence S03-MONO](evidence/S03-MONO.md).
+
 ## 7. M04 — Monolithic end-to-end
 
 **Dependencies:** A04/S02 của Thực, S03-MONO, M03. **Mở khóa:** O01-MONO,
 O03-MONO và một đầu vào cho AI01/AI07 của Thực.
 
-- [ ] Wire fetch → đúng một `publish:github` → provision secrets → register
+- [x] Wire fetch → đúng một `publish:github` → provision secrets → register
   component → output; chỉ định source path và fixed central owner.
-- [ ] Scaffold bằng authorized user; kiểm tra repo thuộc central account,
+- [x] Scaffold bằng authorized user; kiểm tra repo thuộc central account,
   contents đúng, secret names tồn tại và generated component owner đúng.
 - [ ] Xác nhận Actions build/push image rồi SSH deploy; kiểm tra service health
   và đối chiếu source SHA, image digest, container image trên host.
@@ -175,15 +210,20 @@ trên component page. Lưu kết quả kiểm tra UI và URLs đã che dữ li�
 **Done/evidence:** happy path và failure paths Monolithic có expected/actual,
 remediation và rerun; không thấy credential trong logs/generated repo.
 
+**Trạng thái 2026-10-22:** Doing. Đã ghi fail-closed của render policy,
+reservation trùng tên, CI build lỗi/deploy skipped và scan generated repo;
+full matrix chờ M04 có baseline khỏe. Xem
+[evidence O03-MONO](evidence/O03-MONO.md).
+
 ## 10. O04-MONO — Runbook và demo
 
 **Dependency:** O03-MONO; không chờ Mạnh.
 
-- [ ] Viết fresh setup, architecture/data flow, inputs và credential boundaries
+- [x] Viết fresh setup, architecture/data flow, inputs và credential boundaries
   cho một repo, Docker Hub và SSH server.
-- [ ] Viết từng bước sử dụng template, kiểm tra repo/component/CI/deployment,
+- [x] Viết từng bước sử dụng template, kiểm tra repo/component/CI/deployment,
   xử lý name exists, partial failure và retry theo S03-MONO.
-- [ ] Viết troubleshooting Docker Hub, SSH/host key, container health, Docker
+- [x] Viết troubleshooting Docker Hub, SSH/host key, container health, Docker
   rollback, backup/restore và known limitations.
 - [ ] Demo scaffold rồi push code change tiếp theo; lưu source SHA → digest →
   host container/version → health và recovery khi inject lỗi.
@@ -191,6 +231,10 @@ remediation và rerun; không thấy credential trong logs/generated repo.
 
 **Done/evidence:** người khác tái hiện được luồng Monolithic và subsequent code
 change đi tới deployment healthy từ runbook.
+
+**Trạng thái 2026-10-22:** Runbook đã viết tại
+[O04-MONO-RUNBOOK.md](O04-MONO-RUNBOOK.md); demo code update và người khác
+tái hiện vẫn chờ M04 deploy thành công.
 
 ## 11. Hỗ trợ AI Ops cho Thực và bàn giao
 
