@@ -44,11 +44,14 @@ Done sau khi có kiểm thử và bằng chứng.
 validate và generated component owner đúng. Lưu kết quả render, discovery và
 file list.
 
-**Trạng thái 2026-10-22:** Done. Template hiển thị trong live catalog; wizard
+**Trạng thái 2026-10-22:** Done cho Node.js. Template hiển thị trong live catalog; wizard
 và task Keycloak thực tế tạo đúng một repo `Ch3nT0/mono-live-1021a` và
 component owner `backstage-users`. Lỗi policy `fetch:template` đã được sửa;
 task `3eee42c8-07cf-4a4d-9bfd-65c0cd4b9989` retry thành công từ checkpoint.
 Image/port do backend và host allocation chốt, không do developer chọn.
+Wizard nay có lựa chọn Node.js 22, Python 3.12 và Java 21; render và Docker
+health/version đã kiểm tra local cho cả ba. Chưa nghiệm thu scaffold live cho
+Python/Java. Xem [evidence runtime](evidence/MONO-RUNTIMES.md).
 Xem [evidence S01-MONO](evidence/S01-MONO.md).
 
 ## 3. M01 — Monolithic application skeleton
@@ -94,7 +97,9 @@ tag/digest và kết quả các test lỗi.
 template và mở PR #1 trên repo app. Docker Hub repo của app đã tạo public;
 action provision sẽ tự tạo repo public cho app mới. `main` yêu cầu một
 approving review nên
-chưa có image/digest hoặc deploy. Xem [evidence M02](evidence/M02.md).
+chưa có image/digest hoặc deploy. PR #1 đã thêm job test độc lập với secret;
+run `39707769713` pass, build/deploy được skip đúng trên PR. Xem
+[evidence M02](evidence/M02.md).
 
 ## 5. M03 — SSH deploy và recovery
 
@@ -148,7 +153,9 @@ và retry không duplicate hoặc mất resource.
 riêng đã wire sau publish, cấp Docker Hub và SSH credentials từ backend rồi
 mới bật CI. Test local 59/59 cho guard publish, secret provisioning, catalog retry
 và render đạt. Task thật fail tại render rồi retry cùng task ID từ checkpoint
-đến khi tạo repo/component; chưa thử đủ các failure state live. Xem
+đến khi tạo repo/component. Runtime renderer mới đã test lỗi có kiểm soát:
+không để lại app dở và retry cùng workspace thành công. Chưa thử đủ các
+failure state live. Xem
 [evidence S03-MONO](evidence/S03-MONO.md).
 
 ## 7. M04 — Monolithic end-to-end

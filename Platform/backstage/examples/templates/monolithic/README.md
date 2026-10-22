@@ -11,9 +11,12 @@ separate backend action provisions Docker Hub and SSH credentials after
 publishing and before catalog registration. The workflow builds an immutable
 image and deploys via pinned SSH to a platform-owned forced-command helper.
 The backend SSH values and approved host allocation must be installed before
-anyone uses the wizard; a local test host is configured, but live scaffold and
-CI/deployment evidence are still needed for M04 acceptance.
+anyone uses the wizard. The existing Node.js sample was scaffolded live, but
+its first successful image/deployment is still pending the protected-branch
+review. Python and Java have local render/container evidence only.
 
-The Node.js application in `skeleton/app` can be tested and run locally without
-GitHub or SSH. See its README. Do not add Microservice source, GitOps manifests,
-K3s or Argo CD files to this root.
+The common files are in `skeleton/app`; selected source is copied from exactly
+one of `skeleton/nodejs`, `skeleton/python` or `skeleton/java`. Each generated
+repository has a root Dockerfile with a `test` stage, `/health` and `/version`.
+See the selected runtime's README. Do not add Microservice source, GitOps
+manifests, K3s or Argo CD files to this root.

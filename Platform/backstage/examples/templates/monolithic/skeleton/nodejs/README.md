@@ -2,7 +2,7 @@
 
 ${{ values.description }}
 
-Owner: `${{ values.owner }}`. The application uses Node.js 22 and listens on
+Owner: `${{ values.owner }}`. Runtime: Node.js 22. The application listens on
 port 8080 by default. `PORT` can override the local port. `APP_VERSION` is
 embedded by CI from the source commit when an image is built.
 
@@ -21,7 +21,8 @@ credentials accidentally sent by clients do not enter application logs.
 SIGTERM/SIGINT stop accepting new connections and allow up to five seconds for
 active requests to finish. The container runs as the non-root `node` user.
 
-The generated `ci.yaml` is gated by the repository variable
+The generated `ci.yaml` runs its Docker test stage on pull requests. Image
+publishing is gated by the repository variable
 `IMAGE_CI_ENABLED=true`. Once the platform provisions `DOCKERHUB_USERNAME` and
 `DOCKERHUB_TOKEN`, a push to `main` or a dispatch on `main` runs tests in the
 Docker build before pushing `docker.io/<account>/${{ values.appName }}:<source SHA>`.

@@ -4,17 +4,22 @@
 
 ## Boundaries and prerequisites
 
-A developer selects the Monolithic Node.js template in Backstage, supplies an application name, description, Catalog owner and system, then creates one repository under the central GitHub owner. The portal never asks the developer for GitHub owner, Docker Hub account, SSH key or deployment host. The backend validates the Keycloak user and owner membership, reserves the app name to the task ID, publishes one `app` root, writes the four fixed GitHub Actions secret names, sets the three SSH target variables and CI gate, and registers the component. GitHub Actions on `main` tests/builds and pushes an image tagged with the full source SHA, passes its immutable digest to the SSH deploy job, and verifies the host's `/health` and `/version` before success.
+A developer selects the Monolithic template in Backstage, chooses Node.js 22, Python 3.12 or Java 21, supplies an application name, description, Catalog owner and system, then creates one repository under the central GitHub owner. The portal never asks the developer for GitHub owner, Docker Hub account, SSH key or deployment host. The backend validates the Keycloak user and owner membership, reserves the app name to the task ID, publishes one `app` root for the chosen runtime, writes the four fixed GitHub Actions secret names, sets the three SSH target variables and CI gate, and registers the component. GitHub Actions on `main` tests/builds and pushes an image tagged with the full source SHA, passes its immutable digest to the SSH deploy job, and verifies the host's `/health` and `/version` before success.
 
 The operator owns the central GitHub credential, Docker Hub build/push PAT, pinned SSH deploy key and host allocation. They belong in gitignored backend/host secret stores, not in the generated repository or a task parameter. The SSH public key must be bound to the forced command in `Platform/deploy/monolithic/host-helper.sh`; see that directory's README for filesystem permissions and the exact request contract. The Monolithic provisioning action creates a public Docker Hub repository before enabling CI, so the host can pull anonymously. Keep the GitHub Actions build/push PAT out of the host. Record the Docker network, reserved loopback port and optional persistent volume in a root-owned `/opt/idp/apps/<app>/deploy.conf` before enabling CI. Expose the loopback service through an operator-managed reverse proxy only after health checks pass.
 
 ## Create and verify an application
 
-1. In Backstage, open **Create → Monolithic Node.js application** and choose an owner Group to which the signed-in user belongs. The name must be a unique lowercase slug. Submit and save the task ID.
+1. In Backstage, open **Create → Monolithic application**, choose the runtime and an owner Group to which the signed-in user belongs. The name must be a unique lowercase slug. Submit and save the task ID.
 2. Check each task step: resolve central owner → render → publish → provision delivery → register. A completed scaffolder task proves creation and credential metadata; it does **not** prove that GitHub Actions deployed the app.
 3. Open the component's **CI/CD** tab. Inspect the `main` run and each build/deploy job. If the tab shows no run or an error, check the project's immutable GitHub repository ID and the central reader credential. Open GitHub for full job logs.
 4. For a successful build, record the source SHA and image digest from the Actions job summary. On the VPS, verify `docker inspect mono-<app>` shows label `mono.managed=true`, label `mono.source-sha` equal to the run SHA, and `.Image` equal to the intended local image. Query `http://127.0.0.1:<reserved-port>/health` and `/version`; the latter must report the full SHA. Do not mark M04 Done until all three match.
 5. Make a visible source change on a feature branch, open a PR and merge it through the repository's branch rule. Verify the new `main` run, image digest, container source SHA and version endpoint again. Keep the old image locally through the rollback window.
+
+The pull-request workflow runs the selected runtime's Docker test stage without registry or SSH secrets;
+its build and deploy jobs are skipped until a change reaches `main`. Review
+the PR test result before approval. A green PR test alone is not deployment
+evidence.
 
 ## Recovery
 
@@ -33,3 +38,5 @@ For persistent data, use the allocated named volume mounted at `/app/data`. Back
 ## Current live test limitation
 
 `mono-live-1021a` has a valid scaffold, private GitHub source repository, secret metadata and portal CI visibility. Its Docker Hub image repository is public and anonymously readable, with no tag yet. The initial run failed before push because Buildx was missing for GHA cache export. [PR #1](https://github.com/Ch3nT0/mono-live-1021a/pull/1) carries the fix and requires one approving review before merge. No digest, live app container, second code update or independent operator reproduction can be claimed yet.
+The [PR test run](https://github.com/Ch3nT0/mono-live-1021a/actions/runs/39707769713)
+passed; build and deploy were correctly skipped on the PR ref.

@@ -47,6 +47,15 @@ contains `.portal-provisioning-task` and `.template-root` markers. A direct
 foreign-repository collision and catalog add-response failure remain covered
 only by controlled local tests.
 
+The new multi-runtime render action now builds common and selected-runtime
+files in a temporary workspace directory and moves the completed tree to
+`app` only after both renders and the merge succeed. A controlled Python
+runtime-render failure left the workspace empty; retrying the same action in
+that workspace produced exactly one complete `app` root. The focused render
+suite passed 6/6, TypeScript compilation passed, and the corrected backend was
+rebuilt/restarted with readiness HTTP 200. This covers render-phase recovery;
+it does not prove live publish/secret/catalog failure recovery.
+
 For each live failure, capture the Backstage task ID, repository URL if
 created, failing step/phase, which fixed secret **names** remain unconfirmed,
 catalog entity ref/location if registered, and the retry checkpoint. Do not
