@@ -12,9 +12,14 @@ The operator owns the central GitHub credential, Docker Hub build/push PAT, pinn
 
 1. In Backstage, open **Create → Monolithic application**, choose the runtime and an owner Group to which the signed-in user belongs. The name must be a unique lowercase slug. Submit and save the task ID.
 2. Check each task step: resolve central owner → render → publish → provision delivery → register. A completed scaffolder task proves creation and credential metadata; it does **not** prove that GitHub Actions deployed the app.
-3. Open the component's **CI/CD** tab. Inspect the `main` run and each build/deploy job. If the tab shows no run or an error, check the project's immutable GitHub repository ID and the central reader credential. Open GitHub for full job logs.
+3. Open the component's **CI/CD** tab. Inspect the `main` run and each build/deploy job. The Docker deployment card reports a live SSH observation with a timestamp; click **Refresh Docker status** before acting on it. Compare the running source SHA with the newest `main` workflow commit. `absent` means the host allocation exists but no managed container is present. If the tab shows no run or an error, check the project's immutable GitHub repository ID, central reader credential, pinned SSH observer and host allocation. Open GitHub for full job logs.
 4. For a successful build, record the source SHA and image digest from the Actions job summary. On the VPS, verify `docker inspect mono-<app>` shows label `mono.managed=true`, label `mono.source-sha` equal to the run SHA, and `.Image` equal to the intended local image. Query `http://127.0.0.1:<reserved-port>/health` and `/version`; the latter must report the full SHA. Do not mark M04 Done until all three match.
 5. Make a visible source change on a feature branch, open a PR and merge it through the repository's branch rule. Verify the new `main` run, image digest, container source SHA and version endpoint again. Keep the old image locally through the rollback window.
+
+The current workflow checks the live `main` head before SSH deploy and refuses
+an older rerun. Workflow runs created before that guard was merged still use
+their original workflow file; verify their source SHA against current `main`
+before rerunning an old deployment job.
 
 The pull-request workflow runs the selected runtime's Docker test stage without registry or SSH secrets;
 its build and deploy jobs are skipped until a change reaches `main`. Review
@@ -44,10 +49,13 @@ passed; build and deploy were correctly skipped on the PR ref.
 `mono-python-1022a` now provides a healthy first-release baseline. Its
 [Actions run](https://github.com/Ch3nT0/mono-python-1022a/actions/runs/39711983247)
 published source SHA `b081bf1c516ff2cedd70762391bc52dd04c14948`
-at digest
-`sha256:1b0468667e1ebbbf908614269e1153e85dbd4f21198833df1523a99bbf4ca25d`;
-the Docker host runs that image healthy on loopback port 18081. The first
-deploy attempt exposed a `/version` JSON spacing mismatch; the host helper
-was fixed and rerun attempt 2 succeeded. A visible second source change is in
+at first-deploy digest
+`sha256:1b0468667e1ebbbf908614269e1153e85dbd4f21198833df1523a99bbf4ca25d`.
+A later same-SHA [recovery run](https://github.com/Ch3nT0/mono-python-1022a/actions/runs/39740936454)
+published digest
+`sha256:c2dba7446715a6b3c2b3c07e8c2e0d9fd255c8fdac4b6e4e58d27d0438e35c22`;
+the Docker host currently runs that digest healthy on loopback port 18081.
+The first deploy attempt exposed a `/version` JSON spacing mismatch; the host
+helper was fixed and rerun attempt 2 succeeded. A visible second source change is in
 [Python PR #1](https://github.com/Ch3nT0/mono-python-1022a/pull/1), whose
 PR test passed. It needs review before a second host release can be verified.

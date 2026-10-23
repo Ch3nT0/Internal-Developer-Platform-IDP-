@@ -86,7 +86,7 @@ M02–M04 delivery vẫn riêng; xem [evidence M01](evidence/M01.md).
 - [ ] Dùng scoped Docker Hub credential từ S02, tag immutable bằng source SHA,
   lấy và ghi digest sau push; không lấy `latest` làm nguồn duy nhất.
 - [x] Ghi naming, retention và cách tìm image từ source commit.
-- [ ] Test success, invalid registry credential, build failure; xác nhận
+- [x] Test success, invalid registry credential, build failure; xác nhận
   failure không push image mới và logs không lộ secret.
 
 **Done/evidence:** image/tag tồn tại ở Docker Hub. Lưu workflow URL, commit SHA,
@@ -95,7 +95,13 @@ tag/digest và kết quả các test lỗi.
 **Trạng thái 2026-10-22:** Doing. Node.js sample `mono-live-1021a` vẫn chờ
 review PR #1. App Python mới `mono-python-1022a` chạy thật: run
 `39711983247` attempt 2 build/push tag SHA và digest rồi deploy healthy; repo
-Docker Hub public. Test invalid credential và build failure riêng vẫn mở. Xem
+Docker Hub public. Run `39740232391` thử token Docker Hub sai: build fail,
+deploy skipped; recovery run `39740936454` xanh. Rerun cùng SHA làm tag đổi
+digest; helper và workflow template đã sửa, host hiện khớp digest mới. Hai PR
+workflow đã pass test và chờ review. Review thêm guard kiểm tra HEAD của
+`main` trước SSH deploy để chặn rerun cũ; hai PR cập nhật pass PR test.
+Build failure riêng đã test trên nhánh fixture tạm: không tạo image/tag mới
+và không thay container đang chạy. Xem
 [evidence M02](evidence/M02.md).
 
 ## 5. M03 — SSH deploy và recovery
@@ -120,8 +126,10 @@ Lưu deploy job, image trước/sau, health result và rollback result.
 **Trạng thái 2026-10-22:** Doing. App Python đã pull digest thật và chạy healthy
 trên VPS tại loopback port 18081, source SHA và digest khớp Actions. Deploy đầu
 fail do parser `/version` không chấp nhận khoảng trắng JSON; đã sửa host helper,
-rerun failed job thành công. Còn kiểm tra cập nhật version, SSH failure và
-rollback trên baseline live. Xem
+rerun failed job thành công. Helper cũng đã được sửa để so cả digest khi
+deploy lại cùng SHA. Fixture host riêng đã chứng minh pull failure giữ
+bản cũ, failed-health rollback và SSH host-key/unreachable fail-closed; còn
+cập nhật version bằng source mới thật sau PR review. Xem
 [evidence M03](evidence/M03.md).
 
 ## 6. S03-MONO — Retry và partial failure
@@ -130,13 +138,13 @@ rollback trên baseline live. Xem
 
 - [x] Liệt kê trạng thái repo name exists, publish lỗi, repo đã tạo nhưng
   secret provisioning lỗi, catalog registration lỗi.
-- [ ] Với từng trạng thái, trả task ID, repo URL nếu đã tạo, bước thất bại,
+- [x] Với từng trạng thái, trả task ID, repo URL nếu đã tạo, bước thất bại,
   phần chưa hoàn thành và hướng recovery cụ thể.
-- [ ] Chốt retry/idempotency: xác minh repo thuộc đúng owner/task trước khi
+- [x] Chốt retry/idempotency: xác minh repo thuộc đúng owner/task trước khi
   tiếp tục; không tạo duplicate, ghi đè hoặc tự xóa repo có sẵn.
-- [ ] Khi secret provision lỗi, ghi tên secret thiếu và cách chạy lại an toàn;
+- [x] Khi secret provision lỗi, ghi tên secret thiếu và cách chạy lại an toàn;
   không in giá trị secret vào output/log.
-- [ ] Khi catalog registration lỗi, ghi entity ref và cách đăng ký lại;
+- [x] Khi catalog registration lỗi, ghi entity ref và cách đăng ký lại;
   kiểm tra không sinh entity trùng.
 - [ ] Test từng trạng thái với controlled failure và retry; đối chiếu resource
   trước/sau, cập nhật recovery instructions từ kết quả thực tế.
@@ -144,13 +152,18 @@ rollback trên baseline live. Xem
 **Done/evidence:** failure/retry contract có test, output nêu resource đã tạo
 và retry không duplicate hoặc mất resource.
 
-**Trạng thái 2026-10-22:** Doing. Đã lập failure matrix; action Monolithic
+**Trạng thái 2026-10-23:** Doing. Đã lập failure matrix; action Monolithic
 riêng đã wire sau publish, cấp Docker Hub và SSH credentials từ backend rồi
-mới bật CI. Test local 59/59 cho guard publish, secret provisioning, catalog retry
+mới bật CI. Test local 70/70 cho guard publish, secret provisioning, catalog retry
 và render đạt. Task thật fail tại render rồi retry cùng task ID từ checkpoint
 đến khi tạo repo/component. Runtime renderer mới đã test lỗi có kiểm soát:
-không để lại app dở và retry cùng workspace thành công. Chưa thử đủ các
-failure state live. Xem
+không để lại app dở và retry cùng workspace thành công. Controlled partial
+secret write nay fail sau hai secret, giữ CI tắt, rồi retry cùng task/repo hội
+tụ đúng bốn tên secret duy nhất và dispatch một lần.
+Mọi phase provision nay ghi rõ phần việc chưa hoàn thành; provision suite
+10/10 và live read-only failure/retry 1/1. Publish failure phân biệt URL target
+với repo đã xác nhận tồn tại; catalog failure ghi repo đã publish và phần
+location/entity còn thiếu. Chưa thử đủ các failure state live. Xem
 [evidence S03-MONO](evidence/S03-MONO.md).
 
 ## 7. M04 — Monolithic end-to-end
@@ -180,21 +193,30 @@ Xem [evidence M04](evidence/M04.md).
 
 **Dependency:** M04; không chờ K06 của Mạnh.
 
-- [ ] Cấu hình declarative plugin/module phù hợp version cài thực tế để hiện
+- [x] Cấu hình declarative plugin/module phù hợp version cài thực tế để hiện
   owner, repository, CI và Docker deployment links/status.
-- [ ] Đối chiếu từng link với resource thực của M04; kiểm tra thông tin version
+- [x] Đối chiếu từng link với resource thực của M04; kiểm tra thông tin version
   hoặc build status không bị stale mà vẫn hiển thị như mới.
-- [ ] Test normal, empty, error và unauthorized states trên component Monolithic.
-- [ ] Scan links/messages để không đưa token hoặc credential vào URL/UI.
+- [x] Test normal, empty, error và unauthorized states trên component Monolithic.
+- [x] Scan links/messages để không đưa token hoặc credential vào URL/UI.
 
 **Done/evidence:** developer tìm được owner, repo, build và deployment status
 trên component page. Lưu kết quả kiểm tra UI và URLs đã che dữ liệu nhạy cảm.
+
+**Trạng thái 2026-10-22:** Done với app Python đầu tiên.
+Tab CI/CD hiển thị owner, repo, Actions runs/jobs, Docker Hub image, Docker
+container/health, source SHA, image digest, thời điểm quan sát và cảnh báo nếu SHA trên host
+khác run `main` mới nhất. API chỉ đọc trạng thái qua SSH forced command và
+kiểm tra project ownership trước khi gọi host. Trình duyệt live đã xác nhận
+normal/empty/error; user B nhận 403 và anonymous nhận 401. Đã quét source
+thay đổi, không có credential match. M04 vẫn Doing vì PR cập nhật thứ hai
+chưa được review; xem [evidence O01-MONO](evidence/O01-MONO.md).
 
 ## 9. O03-MONO — E2E và failure paths
 
 **Dependencies:** M04 và O02 của Thực. **Mở khóa:** O04-MONO.
 
-- [ ] Chuẩn bị baseline healthy, tài khoản authorized/unauthorized, repo test,
+- [x] Chuẩn bị baseline healthy, tài khoản authorized/unauthorized, repo test,
   fixtures và cách restore cho từng case; chỉ inject một lỗi mỗi lần.
 - [ ] Chạy failure matrix dưới đây, ghi expected/actual, pass/fail,
   task/workflow ID, evidence, remediation, owner sửa và timestamps.
@@ -217,9 +239,17 @@ trên component page. Lưu kết quả kiểm tra UI và URLs đã che dữ li�
 **Done/evidence:** happy path và failure paths Monolithic có expected/actual,
 remediation và rerun; không thấy credential trong logs/generated repo.
 
-**Trạng thái 2026-10-22:** Doing. Đã ghi fail-closed của render policy,
-reservation trùng tên, CI build lỗi/deploy skipped và scan generated repo;
-full matrix chờ M04 có baseline khỏe. Xem
+**Trạng thái 2026-10-23:** Doing. Đã có baseline Python khỏe và fixture host
+riêng; live test wrong owner, bad digest, failed-health rollback, SSH unreachable
+và host-key mismatch đều giữ bản cũ khỏe. Token Docker Hub sai trong Actions
+làm build fail, deploy skipped; recovery xanh. Scaffolder/Actions/Docker logs và
+hai PR heads đã quét không thấy credential. Direct task của user B nhằm chiếm
+app Python bị chặn tại `app-target`; host giữ nguyên image/digest/health. Secret
+API failure/retry đã chạy qua action Monolithic với API read thật và chặn cứng
+mọi mutation: limited token fail ở public-key, central token retry xác nhận đủ
+tên secret/variable, host không đổi. Chưa claim live Scaffolder checkpoint retry
+vì limited token không có scope repo Monolithic. Full matrix còn second release
+của M04 và failure production-checkpoint này nếu có isolated deployment. Xem
 [evidence O03-MONO](evidence/O03-MONO.md).
 
 ## 10. O04-MONO — Runbook và demo
@@ -244,6 +274,15 @@ change đi tới deployment healthy từ runbook.
 tái hiện vẫn chờ M04 deploy thành công.
 
 ## 11. Hỗ trợ AI Ops cho Thực và bàn giao
+
+**Tiến độ 2026-10-23:** Skeleton Node.js/Python/Java đã có cổng metrics riêng
+9090, counter request và histogram latency với nhãn
+`app/service/environment/version/status`; JSON request logs mang cùng định
+danh và request ID. Test ba runtime, render và `promtool check metrics` đã
+đạt. Đây là phần instrument cho app mới; Python app hiện chạy chưa dùng image
+mới, Prometheus chưa scrape Monolithic và Thực chưa chốt schema/retention/
+exposure policy nên các checkbox collection và incident vẫn mở. Xem
+[evidence AI Ops Monolithic](evidence/AI_OPS_MONO.md).
 
 - [ ] Nhận telemetry schema/data policy từ Thực, thêm JSON logs và metrics
   hooks vào service Monolithic với labels/version thống nhất.

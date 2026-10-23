@@ -1,6 +1,6 @@
 # S03-MONO — Partial failure and retry contract
 
-**Date:** 2026-10-21–22. **Status:** Doing. Guarded actions passed local tests;
+**Date:** 2026-10-21–23. **Status:** Doing. Guarded actions passed local tests;
 one real failed task was recovered from its checkpoint without a duplicate
 repository.
 
@@ -33,6 +33,45 @@ rendering. Tests use controlled fakes, so they do not prove live GitHub or
 catalog state. The focused command covering the five actions/render suites
 passed **59/59**; subsequent policy, render and provision regression tests and
 TypeScript compilation passed after live fixes.
+
+On 2026-10-23, a controlled partial-write case failed the same Monolithic
+provision action at `MONO_SSH_PRIVATE_KEY` after the two Docker Hub secret
+names had been stored. The error contained task `mono-task`, phase
+`put-secret:MONO_SSH_PRIVATE_KEY`, repository URL, the possibly missing secret
+name and retry guidance; it omitted the simulated upstream response. CI stayed
+disabled and no workflow was dispatched. Retrying the same task/client
+revalidated the same repository, converged to exactly four unique secret names,
+then wrote the three variables, enabled CI and dispatched once. The focused
+provision suite passed **9/9**. This proves the local same-task partial-secret
+retry contract without changing a live credential or repository. The current
+failure contract now also derives an explicit incomplete-work list for every
+Monolithic provisioning phase: repository/project/image setup, secret-name or
+variable-name confirmation, CI activation, and dispatch. A controlled HTTP 403
+public-key denial verified task ID, phase, repository URL, incomplete work,
+safe recovery and redaction; a post-activation dispatch failure verified that
+only dispatch was reported incomplete. The provision suite passed **10/10**,
+the five-suite guard/publish/secrets/catalog/render command passed **69/69**,
+and the mutation-blocked live GitHub acceptance still passed **1/1**.
+
+The same reporting contract now covers the surrounding publish and catalog
+steps. Existing-repository inspection and publish-response failures report the
+task, phase and target URL, but explicitly label repository state `unknown` and
+say that the URL does not confirm creation. They list publish/reuse confirmation,
+secret provisioning and catalog registration as incomplete and direct the
+operator to inspect the task marker before retry. A foreign collision instead
+labels the repository as existing foreign or unverifiable content. Catalog
+failures report the published repository URL and catalog location, label the
+repository as already published, and identify location/entity confirmation as
+incomplete. Controlled redaction and recovery assertions passed across the
+publish/catalog/provision suites (**46/46**). The current five-suite regression
+count is **70/70**.
+
+The updated Backstage image was built and restarted on 2026-10-23. Its
+readiness endpoint returned HTTP 200 and Docker reported `healthy`; the
+running Python Monolithic container retained image ID
+`sha256:c2dba7446715a6b3c2b3c07e8c2e0d9fd255c8fdac4b6e4e58d27d0438e35c22`.
+This verifies the reporting code is deployed without disturbing the baseline;
+it does not replace a real failed-task checkpoint test.
 
 The first live task `3eee42c8-07cf-4a4d-9bfd-65c0cd4b9989` reserved
 `mono-live-1021a`, then failed at `fetch:template` because the permission
