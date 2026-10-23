@@ -123,6 +123,19 @@ process, but must not print or copy their values.
 
 Retry the failed step from the same Backstage task checkpoint. Starting a new
 task with the same name can turn an owned partial result into a collision.
+Before relying on this behavior, verify the deployed backend has
+`scaffolder.taskRecovery.enabled: true` in its effective configuration. The
+base Compose service mounts `backstage/app-config.yaml` read-only; always keep
+the Kubernetes observer overlay when recreating it. If task recovery is off,
+Backstage retries every step and can repeat publication and path reservation.
+Do not retry a partially completed publish task in that state.
+
+For a failed Secrets step, use the existing task ID after restoring permission.
+The task event stream must report that completed render, publish and reserve
+steps were skipped, then rerun `provision-actions-secrets`. Confirm the same
+repository URL and GitOps path before and after retry, and confirm secret names
+and update times without reading their values. A separate action-level test is
+useful diagnostics, but does not prove persisted full-task resume semantics.
 
 | Last durable result or symptom | Diagnosis and safe recovery |
 | --- | --- |

@@ -382,6 +382,13 @@ trong 235 file source, Scaffolder event/safe fields và log 15 container đều
 Secrets để thử full-task retry. Hai ca O03-04/O03-07 vẫn chưa đủ nghiệm thu.
 Xem [evidence O03-MICRO](evidence/O03-MICRO.md).
 
+**Review E2E 2026-10-23:** Bộ browser O03 3/3, backend Microservice 38/38 và
+UI Kubernetes 5/5 pass sau khi khôi phục Compose observer override. App live
+`k05-rbac-1019a` vẫn Synced/Healthy, Deployment/Pod 1/1 và API public health
+200. Catalog còn link Argo placeholder vì descriptor PR #1 chờ review; không
+đánh dấu K06/O01/O03 Done. Xem
+[báo cáo E2E](evidence/MICRO_E2E_REVIEW_2026-10-23.md).
+
 ## 12. O04-MICRO — Runbook và demo
 
 **Dependency:** O03-MICRO.
@@ -432,6 +439,16 @@ TypeScript và `promtool check metrics` đạt; xem
 Backend mới chưa deploy, Prometheus chưa discovery app động, app đang chạy chưa
 dùng image mới và
 monitoring isolation của O02 chưa chốt, nên chưa tick collection/incident.
+
+**Tiến độ 2026-10-23:** Workload API đã bổ sung image/imageID, Deployment
+generation/observedGeneration và thời điểm tạo/cập nhật/start để liên kết
+restart/health với version và rollout. Test reader đạt 4/4. Thay đổi backend
+chưa deploy vì image build hiện sẽ gom cả thay đổi Monolithic/AI chưa tách;
+Argo revision vẫn thiếu do observer cố ý không có quyền đọc namespace `argocd`.
+Vì vậy checkbox expose/correlation bên dưới vẫn mở.
+Operations UI hiện cũng hiển thị image tag, runtime image ID, generation và
+condition-update/start time; focused UI test đạt 1/1. UI/backend vẫn chờ một image build
+cô lập trước khi nghiệm thu live.
 
 - [ ] Nhận schema/labels, retention và data exposure policy từ Thực trước
   khi cấu hình collection; ghi field nào đã có, field nào còn thiếu.

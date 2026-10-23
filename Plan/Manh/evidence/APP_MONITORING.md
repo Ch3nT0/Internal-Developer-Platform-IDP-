@@ -76,3 +76,32 @@ Backstage backend is deployed. The existing `k05-rbac-1019a` image was not rebui
 and the Compose Prometheus configuration still has no dynamic app scrape job.
 Therefore AI02's live request/error/latency collection and project-scoped
 monitoring ACL remain open; no live series is claimed from this change.
+
+## Workload version and deployment correlation — 2026-10-23
+
+The namespace-scoped workload reader now returns the immutable Deployment
+image, Deployment generation/observed generation, creation time and latest
+condition update time. Pod results now include creation/start times and each
+container's image and runtime image ID alongside readiness and restart count.
+These fields let an authorized caller correlate a workload observation with a
+deployed source tag/digest and rollout time without reading environment values,
+Secrets or another project's namespace.
+
+The focused reader suite passed **4/4** with watch mode disabled and a
+90-second process bound. It covers the new correlation fields as well as
+namespace/service denial and log redaction. This is a local backend change and
+is not claimed live: rebuilding the current image would also include unrelated
+dirty Monolithic/AI work. Argo CD revision is still absent from this endpoint
+because the observer intentionally cannot read the `argocd` namespace. That
+revision must come through a separately authorized source before the related
+PLAN checkbox can close.
+
+The Operations **Live workload** card now consumes these fields. It shows the
+Deployment image, observed/current generation and latest condition update time,
+plus each Pod's start time, container image and runtime image ID. Long image
+values wrap inside the card, and existing loading, empty, authorization-error
+and redacted-log behavior is unchanged. A focused UI test passed **1/1** and
+asserted the rendered image tag, generation and digest-shaped runtime ID. The
+test emitted the existing Material UI `findDOMNode` deprecation warning; it did
+not fail. The UI change is also local and awaits an isolated backend/frontend
+image build before live acceptance.

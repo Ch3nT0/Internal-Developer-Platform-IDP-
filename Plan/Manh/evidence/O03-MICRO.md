@@ -404,6 +404,61 @@ and protected `tasks.secrets` column were excluded as credential stores. This
 scan did not re-download remote repository history or CI archives; their
 20 October coverage remains the last full inventory.
 
+## O03-07 safe action retry — 2026-10-23 UTC
+
+The opt-in live Microservice test now exercises both sides of the same action
+contract against `Ch3nT0/k05-rbac-1019a`. The first invocation used the
+repository-scoped fixture credential and stopped at `phase=get-public-key`
+with the expected redacted HTTP 403. The second invocation used the central
+credential for read-only ownership, public-key and secret-name checks, while
+replacing all four mutations (`DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, the
+`IMAGE_CI_ENABLED` gate and workflow dispatch) with an in-memory recorder.
+It completed with the expected repository URL and `imageCiEnabled=true` output;
+neither credential appeared in the error or output assertions.
+
+The live suite passed **1/1** at `2026-10-23T06:57:29Z`; the ordinary secret
+action suite also passed **18/18**. No repository secret, Actions variable,
+workflow run or production resource was changed. This closes the safe
+action-level denial/retry proof. It does not replace the remaining full
+Scaffolder checkpoint task and recovery acceptance case.
+
+### Full-task recovery prerequisite found on 2026-10-23
+
+Inspection of the installed `@backstage/plugin-scaffolder-backend` 4.2.0
+implementation and schema found that task recovery is disabled by default.
+Without `scaffolder.taskRecovery.enabled`, retrying a failed task runs every
+step again. That contradicts this template's checkpoint-retry message and can
+repeat repository publication and shared-path reservation before reaching the
+failed Secrets step.
+
+`app-config.yaml` now enables task recovery. The installed runner persists
+completed step state and outputs when recovery is enabled, then skips those
+steps on retry; the failed `provision-actions-secrets` step is rerun. Workspace
+serialization remains disabled because no workspace provider module is
+installed. This is sufficient for a failure at Secrets: both render steps,
+publication and path reservation have already completed, while the following
+catalog action consumes the published repository URL rather than workspace
+files.
+
+A contract test verifies recovery is enabled, the Secrets action follows the
+shared-path reservation, and the template advertises checkpoint recovery.
+Focused tests passed **26/26** with the opt-in live test skipped, Backstage
+`config:check --lax` passed, and `git diff --check` passed.
+
+At 2026-10-23T07:44Z, Backstage was recreated without rebuilding the image.
+The base Compose file now mounts source `app-config.yaml` read-only, and the
+Kubernetes observer override was retained. The running container reads
+`taskRecovery.enabled: true`, readiness returned HTTP 200, Docker health was
+`healthy`, and unauthenticated `/api/kubernetes/clusters` returned HTTP 401.
+The change is therefore active in the running backend. A full live task
+failure/retry remains open until a disposable Secrets-checkpoint fixture can be
+coordinated without changing shared production credentials or resources.
+The operator runbook now requires checking recovery before retry, identifies
+the completed-step skip events needed as full-task evidence, and forbids retry
+of a partial publish while recovery is disabled. After deployment, the focused
+configuration/template suite passed **8/8** with watch mode disabled and a
+90-second process bound; `config:check --lax` also passed.
+
 ## Open acceptance work
 
 - Receive O02's completed production auth/config baseline; the two ordinary
@@ -412,10 +467,12 @@ scan did not re-download remote repository history or CI archives; their
 - O03-04 needs an actually expired GitHub PAT for a controlled full-task check.
   The owner confirmed on 21 October that none is available. The invalid-token
   401 check does not satisfy the expired-token fixture requirement.
-- O03-07 has a valid limited token and a repeatable live action-level 403
-  check. A full Scaffolder task that fails at Secrets and a successful retry
-  from that checkpoint remain open. The current failed-task inventory contains
-  no Secrets-stage checkpoint; it cannot prove that recovery path.
+- O03-07 has a valid limited token and a repeatable live action-level 403 plus
+  a successful, mutation-free retry through the same action. A full Scaffolder
+  task that fails at Secrets and a successful retry from that checkpoint remain
+  open. Task recovery is active in the running backend, but the recorded failed
+  task inventory has no Secrets-stage checkpoint to retry. Do not treat the
+  action-level proof or active configuration as full-task recovery evidence.
 - Re-run the exact-value scanner if credential values or the generated repo/CI
   inventory changes; the current known set and all available runs passed.
 - Rerun every case whose implementation changes and record the fixing revision.

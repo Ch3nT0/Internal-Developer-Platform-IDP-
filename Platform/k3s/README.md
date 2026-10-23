@@ -103,6 +103,13 @@ kubeconfig into Backstage. Run the same override on later Compose updates.
 A base-file-only recreate drops the Kubernetes config and observer mounts,
 causing `/api/kubernetes/clusters` to return 404. Rerun the two-file Compose
 command above and wait for readiness to recover.
+On a host where the observer has already been provisioned, set
+`COMPOSE_FILE=docker-compose.yml:k3s/compose-backstage-kubernetes.yml` in the
+ignored `Platform/.env`. Then ordinary `docker compose build/up/exec` commands
+include the observer override. Check `docker compose config` before recreating
+Backstage; its command must include `app-config.kubernetes.yaml` and its volumes
+must include the observer token and CA. Do not add this setting before the
+observer files exist.
 Re-run the script to refresh the local token copy or bind existing namespaces;
 rotating the Kubernetes Secret itself requires a planned delete/recreate and
 Backstage restart because configuration is read only at startup.
