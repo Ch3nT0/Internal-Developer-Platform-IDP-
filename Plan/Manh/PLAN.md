@@ -450,6 +450,20 @@ Operations UI hiện cũng hiển thị image tag, runtime image ID, generation 
 condition-update/start time; focused UI test đạt 1/1. UI/backend vẫn chờ một image build
 cô lập trước khi nghiệm thu live.
 
+**Tiến độ source 2026-10-25:** Đã bổ sung Prometheus app scrape qua K3s API
+proxy từ target file được provision có kiểm soát. Chỉ namespace `demo-<app>` có
+label khớp và Service có annotations/port/app label đúng template được nhận;
+ServiceAccount chỉ `get services/proxy` trên chính tên Service đó, không có
+discovery/Secret/`argocd`. Cấu hình giữ labels `namespace/app/service` khớp
+AI03. Đây là kiểm chứng local, chưa apply/recreate hay xác nhận series live.
+Fixture provisioner đã xác nhận filter/target URL/named port/labels và thu hồi
+RBAC managed cũ. `promtool` 3.5 bắt được rồi đã sửa regex backreference không
+hợp lệ; syntax-only và full config/rules check hiện đều đạt với fixture rỗng,
+không dùng credential thật hay kết nối cluster.
+CPU/memory còn mở: kube-state-metrics không có usage, cAdvisor hiện tại thuộc
+Docker, còn scrape kubelet trực tiếp cần quyền `nodes/proxy` toàn node vượt
+ranh giới project; cần chốt collector lọc namespace và policy trước runtime.
+
 - [ ] Nhận schema/labels, retention và data exposure policy từ Thực trước
   khi cấu hình collection; ghi field nào đã có, field nào còn thiếu.
 - [ ] Expose K3s workload state/events, restart count, ArgoCD revision và

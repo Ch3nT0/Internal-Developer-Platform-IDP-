@@ -150,6 +150,21 @@ tổng đã Done.
    TypeScript đều pass. Các khoảng trống trên là lỗi phạm vi/nghiệm thu hoặc thiếu
    integration; không có cơ sở để sửa functional code chỉ từ đợt rà soát này.
 
+## Tiến độ source AI03 ngày 24/10
+
+- Đã bổ sung query CPU usage/memory working set có label cố định, freshness,
+  timeout và body bound; restart query cũ được giữ nguyên.
+- Đã ghép Deployment snapshot và namespaced workload Events từ Kubernetes
+  observer vào Analyze sau registry authorization. Event lọc đúng service/time,
+  có redaction, giới hạn 200 item nguồn/50 sample report và cờ truncation.
+- Đã bổ sung quyền observer `list events` trong RoleBinding namespace app và
+  checkpoint `can-i`; chưa áp runtime.
+- Local pass 17 backend suites/129 tests (2 skip), focused 8/8 và TypeScript.
+
+Không đánh dấu `[x]` AI03: còn thiếu deploy source bền vững/Argo revision,
+Prometheus scrape thật cho CPU/memory, apply RBAC và direct API A/B/admin trên
+runtime. Chi tiết và giới hạn tại [evidence AI03](evidence/AI03.md).
+
 ## Lệnh kiểm tra hiện tại
 
 ```text

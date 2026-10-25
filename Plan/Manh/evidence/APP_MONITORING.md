@@ -105,3 +105,49 @@ asserted the rendered image tag, generation and digest-shaped runtime ID. The
 test emitted the existing Material UI `findDOMNode` deprecation warning; it did
 not fail. The UI change is also local and awaits an isolated backend/frontend
 image build before live acceptance.
+
+## Prometheus application source configuration — 2026-10-25
+
+The missing app scrape job now has a source/config implementation. Prometheus
+uses file discovery to reach template Services through the K3s API proxy; it
+does not publish a Pod, Service or `/metrics` route. The provisioner accepts
+only a `demo-<app>` namespace whose `app.kubernetes.io/part-of` label agrees,
+and only a Service whose app label, three Prometheus annotations and named
+9090 metrics port match the template contract. The generated target preserves
+`namespace`, `app` and the template service name used by AI03.
+
+The dedicated ServiceAccount receives `get services/proxy` only for the exact
+accepted Service names through a Role in each accepted namespace. It has no
+Kubernetes discovery, Secret or `argocd` access. Its token, cluster CA and
+target file live under ignored `.secrets`; Compose mounts them read-only.
+Prometheus remains on the private Compose network with its host port bound to
+loopback by default. Operators rerun the idempotent provisioner after a service
+set changes.
+
+Only the two HTTP metric families from the contract are retained at ingest;
+unrelated application metrics are dropped. Local source checks passed: shell
+syntax, manifest YAML parsing, Compose config rendering, and focused
+microservice GitOps renderer tests. A fixture-driven provisioner test also
+passed without contacting Docker or Kubernetes: it selected only the valid
+namespace/Service, produced the named-port API proxy URL and `api` service
+label, rejected mismatched namespace/annotation/name inputs, rebuilt stale
+managed RBAC and asserted the exact proxy resource name.
+
+The first real Prometheus 3.5 `promtool check config --syntax-only` found that
+an attempted app/namespace relabel guard used an unsupported RE2 backreference.
+The config now keeps a fixed `portal_scope=validated-demo-service` marker that
+only the provisioner writes after performing the equality checks. Both the
+syntax-only check and the full config/rule check then passed in a temporary
+read-only container using an empty target fixture and no real credential. This
+is not runtime acceptance: no Role/token was applied, Prometheus was not
+recreated/reloaded, and no live target or series is claimed.
+
+CPU/memory remains deliberately open. AI03 queries require
+`container_cpu_usage_seconds_total{namespace,container}` and
+`container_memory_working_set_bytes{namespace,container}`. The existing
+Compose cAdvisor observes Docker, while kube-state-metrics does not export
+usage. Direct kubelet scraping would require node-wide `nodes/proxy` access and
+would cross project boundaries before ingest filtering. This change does not
+grant that permission. Runtime/schema/policy work must select and approve a
+namespace-filtering resource collector, verify actual labels/freshness, and
+complete project-scoped monitoring access before CPU/memory acceptance.

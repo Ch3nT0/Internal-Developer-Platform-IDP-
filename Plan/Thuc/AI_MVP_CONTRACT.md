@@ -10,8 +10,10 @@ cho nghiệm thu chính thức, dù development fixture có thể chạy độc 
 - User chọn app được phép, service, environment đã đăng ký và khoảng 5/15/30/60 phút.
 - Lỗi MVP: tăng HTTP 5xx, tăng latency; bad deployment chỉ được phân tích khi
   có adapter lịch sử deploy thực. Không suy ra deployment từ GitOps desired state.
-- Bản hiện tại chưa thu CPU/memory limit, lịch sử deploy hoặc Kubernetes events;
-  report phải nêu rõ thiếu dữ liệu. Không khẳng định root cause từ CPU hoặc thời điểm.
+- Source local ngày 24/10 đã chuẩn bị CPU/memory usage, Deployment snapshot và
+  Kubernetes workload events; chưa nghiệm thu nguồn runtime. Chưa thu
+  CPU/memory request/limit, Argo CD revision hoặc lịch sử deploy bền vững; report
+  phải nêu rõ thiếu dữ liệu. Không khẳng định root cause từ CPU hoặc thời điểm.
 - Fixture nội bộ đã dùng để đánh giá và được gỡ sau kiểm chứng; không thay M04/K06.
 
 ```mermaid

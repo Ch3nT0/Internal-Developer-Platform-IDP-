@@ -14,8 +14,9 @@ Prometheus after updating this repository:
 ```sh
 docker compose exec -T k3s kubectl apply -f - < k3s/microservice-metrics.yaml
 docker compose exec -T k3s kubectl -n platform-monitoring rollout status deployment/microservice-kube-state-metrics
-docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
-curl -fsS -X POST http://127.0.0.1:9090/-/reload
+sh k3s/provision-microservice-metrics-reader.sh
+docker compose -f docker-compose.yml -f k3s/compose-prometheus-microservice-metrics.yml run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
+docker compose -f docker-compose.yml -f k3s/compose-prometheus-microservice-metrics.yml up -d --force-recreate prometheus
 sh k3s/provision-microservice-log-reader.sh
 docker compose -f docker-compose.yml -f aiops/compose.aiops.yml up -d alloy
 docker compose restart grafana
@@ -32,11 +33,27 @@ new apps. Loki and Alloy stay on the private Compose network. Verify
 and `kube_deployment_status_replicas_available{namespace="demo-<app>"}` in
 Prometheus before troubleshooting Grafana.
 
+Application metrics use a separate least-privilege path. The provisioner finds
+only namespaces whose `demo-<app>` name and `app.kubernetes.io/part-of` label
+agree, then selects Services with the exact template annotations, metrics port
+and app label. It writes file-discovery targets and grants the Prometheus
+ServiceAccount `get services/proxy` for those exact Service names in each app
+namespace. It has no discovery permission, Secret access or access in
+`argocd`; Prometheus and its token remain on the private Compose network and
+loopback host port. Rerun the provisioner after adding/removing a service, then
+check `up{job="microservice-app-metrics"}` and
+`http_requests_total{app="<app>",service="<service>"}`.
+
 The log panel shows new lines from Alloy startup onward; it does not backfill
 older Pod logs. Backstage's **Operations → Live workload** panel can still fetch
 a bounded recent tail directly from Kubernetes. The dashboard does not yet show
-HTTP requests, latency or CPU/memory usage because the application templates do
-not expose `/metrics` and kubelet usage is not scraped. The AI Ops `errors-log`
+CPU/memory usage because kubelet usage is not scraped. The app template exposes
+HTTP metrics, and the source configuration above is ready for runtime validation
+after provisioning; this document does not claim an existing target is live.
+Granting `nodes/proxy` would expose node-wide kubelet data across projects, so
+it is deliberately not part of this source change. A namespace-filtering
+collector and monitoring access policy must be approved before the AI03 CPU and
+memory queries can be accepted at runtime. The AI Ops `errors-log`
 query additionally needs JSON logs with `severity="error"`; plain text logs
 remain visible in Grafana but do not satisfy that query. Keep cross-project
 Grafana access separate until the remaining RBAC tasks are implemented.
