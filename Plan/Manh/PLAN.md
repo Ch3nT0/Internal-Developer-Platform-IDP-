@@ -464,6 +464,26 @@ CPU/memory còn mở: kube-state-metrics không có usage, cAdvisor hiện tại
 Docker, còn scrape kubelet trực tiếp cần quyền `nodes/proxy` toàn node vượt
 ranh giới project; cần chốt collector lọc namespace và policy trước runtime.
 
+**Kiểm tra runtime độc lập 2026-10-25:** Inventory read-only xác nhận app demo
+live vẫn dùng manifest/image cũ: namespace thiếu label `part-of`, Service không
+có annotations/9090 và Deployment/endpoint chỉ có 8080. Vì vậy không provision
+reader hoặc thay Prometheus live. Effective Compose base + AI Ops + metrics
+override giữ nguyên image/command/TSDB/rules/network/port và chỉ đổi config,
+thêm ba mount read-only. Fixture cô lập dùng đúng Node skeleton và Prometheus
+3.5 đã chứng minh scrape cùng PromQL request > 0, error 5xx = 0, p95 có giá trị,
+selector service thiếu trả empty vector; container/network/image fixture được
+dọn sạch. Đây không phải nghiệm thu app K3s live hay ACL Grafana.
+
+**Seeded fixture 2026-10-25:** Không thêm error/slow route vào template. Một
+harness test-only dùng đúng labels/counter/histogram và Prometheus 3.5 thật đã
+chạy tuần tự baseline → một 500 → một response 1s → recovery với cửa sổ tăng
+tốc 6 giây. PromQL lần lượt xác nhận error `0 → >0 → 0`, p95
+`0.00475s → 2.425s → 0.00475s`, và missing service là empty vector chứ không
+phải healthy zero. Phép so freshness `>120s` chỉ được kiểm tra bằng evaluation
+timestamp tương lai, không phải stale source thật. Fixture đã cleanup; không
+gọi AI endpoint/model và không tick incident/collection tổng vì chưa chạy trên
+app K3s/template thật với cửa sổ sản phẩm.
+
 - [ ] Nhận schema/labels, retention và data exposure policy từ Thực trước
   khi cấu hình collection; ghi field nào đã có, field nào còn thiếu.
 - [ ] Expose K3s workload state/events, restart count, ArgoCD revision và

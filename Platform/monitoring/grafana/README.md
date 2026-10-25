@@ -57,3 +57,18 @@ memory queries can be accepted at runtime. The AI Ops `errors-log`
 query additionally needs JSON logs with `severity="error"`; plain text logs
 remain visible in Grafana but do not satisfy that query. Keep cross-project
 Grafana access separate until the remaining RBAC tasks are implemented.
+
+For a non-cluster integration check, run
+`sh monitoring/prometheus/tests/run-template-prometheus-fixture.sh` from
+`Platform`. It builds the real Node template, scrapes it with Prometheus 3.5,
+checks request/error/latency and missing-series PromQL behavior, and removes its
+dedicated containers, network and image on exit. It uses loopback ports 18080
+and 19090 and must not be reported as live K3s acceptance.
+
+For accelerated incident-signal checks, run
+`sh monitoring/prometheus/tests/run-seeded-incidents-fixture.sh`. Its separate
+test-only harness emits one bounded 500 and one delayed response, then verifies
+baseline/error/latency/recovery PromQL over six-second windows. It never adds
+fault routes to the production template. The test also checks missing-series
+behavior and only simulates the `>120s` freshness comparison with a future
+evaluation timestamp; it does not claim a real stale target or AI analysis.

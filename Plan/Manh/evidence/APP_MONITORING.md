@@ -151,3 +151,69 @@ would cross project boundaries before ingest filtering. This change does not
 grant that permission. Runtime/schema/policy work must select and approve a
 namespace-filtering resource collector, verify actual labels/freshness, and
 complete project-scoped monitoring access before CPU/memory acceptance.
+
+## Runtime inventory and isolated scrape acceptance — 2026-10-25
+
+Read-only inventory found one live demo workload, `k05-rbac-1019a`. It is the
+older image/manifests: the namespace has no `app.kubernetes.io/part-of` label,
+its Service has only HTTP port 80 and no Prometheus annotations, its Deployment
+has only container port 8080, and its endpoint is only port 8080. It therefore
+does not satisfy the new metrics contract and the guarded provisioner would
+correctly create no target. No RBAC/token was provisioned and the live
+Prometheus container was not replaced or reloaded.
+
+The active Prometheus 3.5 container still uses the base configuration and all
+six existing jobs plus the alert rules validate successfully. Rendering
+base + AI Ops + the metrics override changes only the Prometheus config mount
+and adds three read-only metrics-reader mounts; it preserves the image,
+command, TSDB volume, alert rules, network, loopback port and dependencies.
+This was checked before deciding not to mutate runtime. A live rollout/backup/
+rollback is deferred until an app Service actually exposes the contract.
+
+An isolated integration fixture then built the real Node.js microservice
+skeleton and ran it with Prometheus 3.5 on a dedicated Docker network and two
+loopback-only test ports. After establishing two scrape epochs for lazily
+created status series, the exact AI03-style queries returned:
+
+- request increase: `2.7641950567802267` (positive; Prometheus extrapolation);
+- 5xx increase: `0` from the template's explicit zero-valued 500 series;
+- p95 latency: `0.00475` seconds;
+- a missing service selector: an empty vector (`0` result series), distinct
+  from the healthy zero-error value.
+
+The test removed its two containers, network and local image; a subsequent
+inventory returned no fixture artifacts. This is real Prometheus/template
+integration evidence, but remains an isolated fixture rather than acceptance
+of the existing K3s app or project-scoped Grafana access.
+
+## Seeded HTTP incidents in an isolated fixture — 2026-10-25
+
+The production template deliberately has no route that emits 500 responses or
+adds artificial delay. No such route was added. A separate test-only Node.js
+harness uses the same bounded labels, counter and histogram shape and adds only
+`/fixture/error` and `/fixture/slow`. Its metrics are therefore synthetic
+fixture telemetry, not metrics emitted by an unchanged template application.
+Prometheus 3.5 scraped it every second on a dedicated Docker network; the
+accelerated query window was six seconds rather than the product's 5/15/30/60
+minute windows.
+
+| Phase | Injection and expected signal | Actual PromQL result |
+| --- | --- | --- |
+| Baseline | two fast 200 transitions; 5xx zero; low p95 | requests `2.2550550550550548`, errors `0`, p95 `0.00475s` |
+| Error | one bounded 500; error increase positive | requests `2.2514330895433883`, errors `1.0715556434077882`, p95 `0.00475s` |
+| Latency | after error leaves window, one 1s response; p95 high and errors zero | requests `1.2`, errors `0`, p95 `2.425s` |
+| Recovery | after slow call leaves window, two fast 200 transitions | requests `2.388535031847134`, errors `0`, p95 `0.00475s` |
+
+Prometheus extrapolates `increase`, hence fractional request/error values; the
+assertions use sign/zero rather than equating them to raw HTTP counts. The same
+run verified that a missing service selector returns an empty vector, not the
+healthy zero-error series. A future evaluation timestamp produced a source
+sample age of `120.556s`, exercising the adapter's `>120s` comparison without
+waiting two minutes. That last check is only a simulated timestamp comparison,
+not acceptance of a genuinely stale runtime target; real stale/source-failure
+behavior remains open.
+
+The test called Prometheus directly and did not invoke the AI Ops endpoint or
+model. Its containers and network were removed, and post-run inventory was
+empty. This evidence does not close seeded incidents on an app template in K3s,
+AI06 model evaluation, or recovery of a deployed workload.
