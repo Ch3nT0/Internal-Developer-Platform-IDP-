@@ -158,5 +158,112 @@ reprovisioning, application health, or a different restore host. Therefore it
 closes the previously missing isolated server-volume mechanics drill only;
 O04.5/O04.6 and the production disaster-restore gate remain open.
 
+## Isolated K3s local-path PVC restore drill — 2026-10-26
+
+The companion executable check
+`Platform/k3s/tests/k3s-local-path-pvc-restore-drill.sh` observed the real
+provisioner result rather than assuming a host-path layout. K3s created a PV
+using `.spec.local.path` below
+`/var/lib/rancher/k3s/storage/pvc-<pvc-uid>_local-path-restore-proof_sentinel-data`.
+That directory is covered by the fixture server Docker volume mounted at
+`/var/lib/rancher/k3s`; the distinct config volume does not cover it.
+
+The source cluster created an 8 MiB PVC and a Deployment whose container wrote
+a fixed non-secret sentinel, stored its SHA-256, flushed it, and became Ready
+only after both files existed. Once the PVC was Bound and Deployment Available,
+the drill recorded PVC/PV UIDs and the exact path, issued `sync`, and stopped
+K3s. It created two artifacts: server metadata excluding `storage/`, and the
+validated exact PVC directory. Both were extracted into a new server volume;
+a fresh config volume and the same pinned K3s image were used.
+
+The final run returned PASS with metadata archive SHA-256
+`7e00900679a6101b22dc9b964f5238af1438aa457dfabee3b7064935ff13d2c3`,
+PVC archive SHA-256
+`d582ba3996e48aaa40825c425b9976999f3ab0984b7610be196cf7305649b2fe`,
+PVC UID `3b7bf501-c6eb-4e7f-a7ed-97fbcde737a2`, PV UID
+`3d270249-78fd-4548-b813-1459fc81768f`, and sentinel SHA-256
+`be3bf2797565763987b0345768808afd14610259f13cc521d2878f55feab9a9e`.
+The restored controller reconciled a genuinely new Ready Pod rather than
+trusting persisted readiness. A second forced Pod recreation produced UID
+`970ab448-4cd1-42f3-a17f-2cbe2ef1fe71`; sentinel content/checksum still
+matched. Cleanup removed only exact fixture containers, network, volumes and
+temporary archives; no host port was published.
+
+Two failed development runs exposed and fixed false-positive risks: Namespace
+creation can precede its default ServiceAccount, and restored SQLite can retain
+stale Node/Deployment Ready status before the kubelet is reachable. The final
+script waits for the ServiceAccount and requires a different Pod UID with a
+fresh Ready condition before inspecting data.
+
+This proves isolated local-path PVC recovery for this single-node Docker mount
+layout and matching K3s/node identity. It does not exercise the live
+`doan-idp_k3s-server` volume, production downtime, encryption/retention,
+another host/storage class, Argo repository credentials, Secret reprovisioning,
+or live application health. O04 overall, O04.5/O04.6, and the production
+disaster-recovery gate remain open.
+
+## Isolated Argo repository-Secret recovery drill — 2026-10-26
+
+`Platform/k3s/tests/k3s-argocd-repository-recovery-drill.sh` exercised the
+actual Argo CD `v3.5.4` application-controller and repo-server in disposable
+K3s. A local Git smart-HTTP fixture used a runtime-generated Basic credential
+on a private Docker network with no host ports. The repository contained only
+non-secret Deployment/Service fixtures. No GitHub API, production repository,
+PAT, deploy key,
+Kubernetes Secret, K3s volume or live Application was read or changed.
+
+The fixture repository Secret carried Argo's repository label. Its AppProject
+allowed only the fixture repo, namespace `argocd-recovery-proof`, and namespaced
+Deployment/Service kinds; cluster resources were denied. The Application
+reached `Synced Healthy`, and its workloads became Available.
+The drill backed up the synthetic Secret into a temporary `0700` directory with
+file mode `0600`, recorded checksums without printing data, deleted the Secret,
+confirmed absence, restored the backup, and verified the four data fields had
+the same combined SHA-256. A hard refresh then returned `Synced Healthy` with
+the managed baseline versions intact.
+
+The final PASS recorded backup-file SHA-256
+`1fb853edc33c8cb2656fa10c9d8bcfc148e747caadc1f999514134833df65608`
+and Secret-data SHA-256
+`367b75f52f48df43047d1e0fae800dd3d0f1f19633347b47b8af7a5b0948a6ca`.
+The exact-name cleanup removed the credential backup, local repository,
+containers, volumes and network. During development, a static dumb-HTTP server
+and then Alpine's base `git` package both failed Argo smart-HTTP negotiation;
+the accepted drill uses `git-http-backend` from Alpine's `git-daemon` package,
+so PASS reflects a real authenticated Git transport rather than YAML-only
+validation.
+
+The accepted run then recorded three real local Git revisions: baseline
+`576c3c375167965255dd3906e1c8b1962e0cec58`, forward change
+`335d204a51f76dabdec325994e66e449a0324c49`, and revert
+`dc83cc11bfc92d903b47d398b4bac57d608533dc`. All three workloads used immutable
+`node@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914`;
+the forward diff changed only `apps/recovery-proof/service-a.yaml` Pod-template
+environment from `v1` to `v2`. Argo automated sync reported the forward
+revision `Synced Healthy`, created a new Ready Pod, and in-cluster HTTP returned
+`/health=healthy` and `/version=v2`. The Git revert created a new revision and
+another Ready Pod, with HTTP restored to `v1` and health still `healthy`.
+
+Target Pod UIDs were `1c7afc60-1941-4fd1-a8ec-f7d1d9810dad`,
+`ccdc8815-d6c1-4417-8428-6bd8defcb42f`, and
+`e33aab08-e37a-41ea-b66e-1249fa53fb36` for baseline, forward and rollback.
+The Deployment UID stayed stable and its generation increased. Before the
+change, after forward sync and after rollback, the sibling and second
+Application retained exactly the same Deployment UID/generation/image/env/
+availability, Ready Pod UID and HTTP health/version. Both Applications follow
+the same `main`, so the unaffected Application may report the global repository
+revision; isolation is proven by unchanged workload fields, consistent with
+K06 semantics.
+
+This proves the controller path and synthetic Kubernetes repository-Secret
+backup/reprovision lifecycle. It does not prove recovery of a real GitHub SSH
+deploy key, external Git availability/host verification, an approved secret
+store, production Argo credentials/state, disaster restore on another host, or
+live application workloads. This adds real isolated Argo HTTP workload rollback
+acceptance, but the fixed image plus environment-only version change does not
+include CI, Docker Hub, an image build/push/digest transition or protected
+review and therefore does not close live O04.5.
+Those production gates and O04.5/O04.6 remain open.
+
 O04 is therefore not Done. O04.1–O04.4 are closed; O04.5, O04.6 and the O03
 dependency remain open.

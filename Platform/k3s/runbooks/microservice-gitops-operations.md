@@ -276,6 +276,47 @@ recovery point while `/etc/rancher/k3s` kubeconfig is regenerated. The cleanup
 trap removes only its exact disposable containers, volumes and temporary
 archive. Do not substitute this fixture for a production maintenance approval.
 
+Local-path data has a separate reproducible check:
+`sh k3s/tests/k3s-local-path-pvc-restore-drill.sh`. In this Compose topology,
+K3s provisions `.spec.local.path` below
+`/var/lib/rancher/k3s/storage/pvc-<uid>_<namespace>_<claim>`, so the bytes are
+physically inside the server Docker volume, not the config volume. The drill
+stops the fixture server, archives server metadata excluding `storage/`, and
+archives the validated exact PVC directory separately. It restores both into a
+new server volume, uses a fresh config volume, requires a newly reconciled
+Ready Pod before checking the sentinel checksum, then recreates that Pod and
+checks again. This makes PVC coverage explicit even though a complete server
+volume archive also contains local-path data on this host. A production
+recovery point must still pair server metadata with inventoried PVC data; do
+not assume another K3s host or storage class uses this layout.
+
+Repository credential reprovisioning has an isolated check at
+`sh k3s/tests/k3s-argocd-repository-recovery-drill.sh`. It installs the pinned
+Argo CD version into disposable K3s, serves a fixture Git repository with
+runtime-generated HTTP Basic credentials on a private fixture network, and
+syncs Deployment/Service workloads through source/destination/resource-
+restricted AppProjects.
+It writes the synthetic repository Secret backup only to a `0700`
+temporary directory with file mode `0600`, deletes the Secret, restores it,
+compares only checksums of its data, and requires a hard-refreshed Application
+to remain `Synced Healthy`. The cleanup trap removes the generated credential,
+repository, containers, volumes and network. This validates Argo's repository
+Secret lifecycle and controller path without GitHub or a production key. It
+does not validate an external SSH deploy key, GitHub availability, secret-store
+recovery, production Argo state, or recovery on another host.
+
+The same drill also exercises a bounded Git rollback: a local commit changes
+only `service-a` Pod-template version from `v1` to `v2`, Argo automated sync
+observes the new commit, rolls out a new Ready Pod and returns `Synced Healthy`.
+A Git revert creates another Pod and restores HTTP `/version` to `v1`; `/health`
+stays healthy through the in-cluster ClusterIP Service. The sibling Deployment
+and a second Application's Deployment must retain their UID, generation,
+immutable image digest, version, availability and Pod UID. The second
+Application revision may advance because both track shared `main`; that is not
+a workload change. This proves controller/workload rollback and path isolation
+with one fixed image whose version is supplied by environment. It is not the
+live O04.5 CI, registry, image-build/digest transition or protected-review demo.
+
 To remove one app, first preserve its Git history/evidence, then remove the
 Argo Application through the approved ownership policy, its AppProject and
 `demo-<app>` namespace. Remove `apps/<app>` only through a reviewed shared-repo
@@ -305,9 +346,10 @@ operation.
 - Newly scaffolded apps render public routes inside their GitOps paths. The
   older sample apps and their one-off Ingress resources have been removed from
   the live cluster; their historical evidence remains below.
-- The K3s server-volume procedure has an isolated restore drill. Production
-  downtime, encrypted retention, PVCs, Argo access and credential recovery are
-  still untested.
+- The K3s server-volume, local-path PVC and synthetic Argo repository-Secret
+  procedures have isolated drills. Production downtime, encrypted retention,
+  restore-host portability, external Git access and real credential recovery
+  are still untested.
 
 Historical implementation and live-run evidence: [K02](../../../Plan/Manh/evidence/K02.md),
 [K03](../../../Plan/Manh/evidence/K03.md),

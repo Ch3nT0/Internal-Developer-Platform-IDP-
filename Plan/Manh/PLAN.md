@@ -410,7 +410,7 @@ phá hủy được ghi rõ chưa chạy. Một operator khác đã chạy lại
 read-only, ghi nhận vướng mắc về quyền đọc GitHub và sửa phần trace digest.
 O04.6 vẫn mở cho tới khi operator lặp lại cả luồng wizard/demo và recovery
 trên môi trường phù hợp. O04 còn chờ O03-MICRO, demo code-change/rollback mới
-và restore drill.
+và production restore acceptance.
 
 - [x] O04.1: Viết setup Microservice: đầu vào, credentials theo tên/scope,
   template registration, cách dùng wizard và kiểm tra app repo/shared GitOps path.
@@ -431,10 +431,22 @@ xử lý lỗi phổ biến và lặp lại demo Microservice.
 **Restore drill cô lập 2026-10-26:** Script mới dùng K3s `v1.37.1-k3s1`
 disposable, dừng server trước khi archive toàn bộ server volume, restore sang
 volume mới và xác nhận node Ready cùng namespace/ConfigMap UID/data giữ nguyên.
-Fixture container/volume/archive đã cleanup. Đây là kiểm chứng thật mechanics
-SQLite/server-volume, không phải production restore: chưa có downtime live,
-encrypted retention, PVC, Argo credential/bootstrap hay app-health recovery.
-Vì vậy O04 tổng, O04.5/O04.6 và production disaster-recovery gate vẫn mở.
+Fixture container/volume/archive đã cleanup. Drill thứ hai xác nhận local-path
+PV thực nằm dưới `/var/lib/rancher/k3s/storage` trong server Docker volume,
+restore metadata và PVC artifact riêng sang volumes mới, rồi kiểm tra
+Deployment Ready và sentinel checksum qua hai Pod UID mới. Đây vẫn chỉ là
+fixture cô lập: chưa có downtime live, encrypted retention, restore host khác,
+Argo credential/bootstrap hay Secret recovery. Một drill thứ ba dùng Argo CD
+`v3.5.4` thật và repo fixture authenticated: Application sync `Synced Healthy`,
+repository Secret synthetic được backup mode `0600`, xóa, restore với data
+checksum giữ nguyên và hard refresh vẫn healthy trong AppProject giới hạn đúng
+repo/namespace/resource. Fixture này cũng chạy commit local đổi Pod-template
+env v1→v2, Argo rollout Pod mới, HTTP `/health`/`/version`, rồi Git revert tạo
+Pod mới về v1. Sibling/app khác giữ nguyên Deployment UID/generation/spec,
+Ready Pod UID và HTTP health/version. Image digest cố định, nên đây không chứng
+minh CI/DockerHub/image build-push/digest transition, GitHub review/deploy key
+hay credential production. Vì vậy O04 tổng, live O04.5/O04.6 và production
+disaster-recovery gate vẫn mở.
 
 ## 13. Hỗ trợ AI Ops cho Thực
 
