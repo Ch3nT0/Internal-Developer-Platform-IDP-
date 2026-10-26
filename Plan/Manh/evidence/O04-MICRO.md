@@ -128,8 +128,35 @@ does not satisfy O04.5 or remove any O03 blocker.
 - A new harmless code change must be traced through CI, registry digest,
   protected shared-GitOps update, Argo sync, pod imageID and health, followed by
   a reviewed GitOps rollback and isolation checks.
-- Backup/restore remains a documented procedure until an isolated restore drill
-  is recorded.
+- Production backup/restore still needs maintenance-window acceptance; the
+  isolated server-volume mechanics drill below does not close that gate.
+
+## Isolated K3s server-volume restore drill — 2026-10-26
+
+The runbook's actual datastore scope is K3s SQLite in the complete
+`/var/lib/rancher/k3s` server volume, not the Backstage PostgreSQL database.
+A disposable drill used the pinned `rancher/k3s:v1.37.1-k3s1` image, four
+uniquely named fixture volumes and no host ports. It seeded a non-secret
+`restore-proof` namespace and ConfigMap, recording their UIDs and two checkpoint
+strings. The source K3s server was stopped and confirmed not running before a
+read-only volume archive was created.
+
+The archive SHA-256 was
+`36fb31ca07fc801449be9511592be501c3fe8937acb439c7cf6230f64563b617`.
+It was extracted into a new server volume and started with the same K3s version
+and node identity plus a fresh config volume. The restored node became Ready;
+the namespace UID `18ae8798-6f16-4740-becc-66ab3763b2c3`, ConfigMap UID
+`fc42bc2a-16cc-4888-a9c4-658d273a9b5f`, and both data values matched exactly.
+The script returned PASS. Follow-up inventory found no fixture containers or
+volumes, and the temporary archive was removed by its cleanup trap.
+
+This is a real offline K3s SQLite/server-volume restore in an isolated Docker
+environment, not a copied SQLite file or a PostgreSQL claim. It does not test
+the live `doan-idp_k3s-server` volume, maintenance downtime, encryption/
+retention, local-path PVC data, Argo bootstrap/repository credentials, Secret
+reprovisioning, application health, or a different restore host. Therefore it
+closes the previously missing isolated server-volume mechanics drill only;
+O04.5/O04.6 and the production disaster-restore gate remain open.
 
 O04 is therefore not Done. O04.1–O04.4 are closed; O04.5, O04.6 and the O03
 dependency remain open.

@@ -477,4 +477,36 @@ configuration/template suite passed **8/8** with watch mode disabled and a
   inventory changes; the current known set and all available runs passed.
 - Rerun every case whose implementation changes and record the fixing revision.
 
+## O03-07 installed-runner integration — 2026-10-26
+
+A local integration now exercises the installed Backstage 4.2.0 recovery
+implementation rather than a hand-written runner simulation. It uses the real
+`DatabaseTaskStore` migrations with an in-memory SQLite database, real
+`TaskManager`, and real `NunjucksWorkflowRunner` with
+`scaffolder.taskRecovery.enabled=true`. Only the four external action handlers
+are fixtures, so no GitHub, GitOps, Secrets or Catalog API is contacted.
+
+The first claimed task completed `publish-app` and `reserve-gitops-path`, saved
+their outputs and synthetic side effects in the database-backed step state,
+then failed at `provision-actions-secrets`. `register` did not run. After the
+real store's `retryTask` transition and a second claim, the installed runner:
+
+- emitted recovered/skip events for both completed steps;
+- did not call publish or reserve again and kept each synthetic resource set at
+  size one;
+- restored the published repository URL and GitOps path outputs from persisted
+  state;
+- reran Secrets exactly once, then ran Catalog exactly once with the restored
+  repository URL;
+- completed with all four step states and final outputs persisted.
+
+The focused test passed **1/1**. It uses a temporary workspace and in-memory
+database, then destroys both. The fake secret has no external value and is not
+written to evidence. This closes the missing local installed-runner checkpoint
+proof, but it is not a live Scaffolder task: the external action side effects
+are recorded fixtures, the real Secrets/Catalog clients are not invoked, and
+no production task database or credential is used. O03-07 therefore remains
+partial until an authorized disposable full task can fail and recover against
+real isolated external resources.
+
 O03-MICRO stays `Doing`; O04-MICRO is not unlocked by this partial matrix.

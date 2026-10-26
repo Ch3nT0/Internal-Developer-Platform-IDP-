@@ -382,6 +382,15 @@ trong 235 file source, Scaffolder event/safe fields và log 15 container đều
 Secrets để thử full-task retry. Hai ca O03-04/O03-07 vẫn chưa đủ nghiệm thu.
 Xem [evidence O03-MICRO](evidence/O03-MICRO.md).
 
+Ngày 26/10, O03-07 có thêm integration dùng đúng installed
+`DatabaseTaskStore` + `TaskManager` + `NunjucksWorkflowRunner` với SQLite và
+workspace tạm. Task fail tại Secrets sau `publish-app`/`reserve-gitops-path`;
+retry thật từ DB skip hai step completed, giữ outputs, rerun Secrets và chạy
+Catalog, không duplicate synthetic repo/path. Test 1/1 pass. Đây khép local
+runner checkpoint proof nhưng external actions vẫn là fixture; full live
+Scaffolder task trên disposable resources/credential vẫn mở và O03-07 chưa
+được coi là pass live.
+
 **Review E2E 2026-10-23:** Bộ browser O03 3/3, backend Microservice 38/38 và
 UI Kubernetes 5/5 pass sau khi khôi phục Compose observer override. App live
 `k05-rbac-1019a` vẫn Synced/Healthy, Deployment/Pod 1/1 và API public health
@@ -418,6 +427,14 @@ và restore drill.
 
 **Done khi:** người khác có thể theo runbook để dùng template, xem deployment,
 xử lý lỗi phổ biến và lặp lại demo Microservice.
+
+**Restore drill cô lập 2026-10-26:** Script mới dùng K3s `v1.37.1-k3s1`
+disposable, dừng server trước khi archive toàn bộ server volume, restore sang
+volume mới và xác nhận node Ready cùng namespace/ConfigMap UID/data giữ nguyên.
+Fixture container/volume/archive đã cleanup. Đây là kiểm chứng thật mechanics
+SQLite/server-volume, không phải production restore: chưa có downtime live,
+encrypted retention, PVC, Argo credential/bootstrap hay app-health recovery.
+Vì vậy O04 tổng, O04.5/O04.6 và production disaster-recovery gate vẫn mở.
 
 ## 13. Hỗ trợ AI Ops cho Thực
 
@@ -483,6 +500,25 @@ phải healthy zero. Phép so freshness `>120s` chỉ được kiểm tra bằng
 timestamp tương lai, không phải stale source thật. Fixture đã cleanup; không
 gọi AI endpoint/model và không tick incident/collection tổng vì chưa chạy trên
 app K3s/template thật với cửa sổ sản phẩm.
+
+**Adapter source states 2026-10-25:** Fixture skeleton + Prometheus thật nay gọi
+trực tiếp `TelemetryAdapters.collect`; focused test 1/1 xác nhận HTTP metrics
+healthy/zero-error/p95 là `available`, còn restart/CPU/memory không có series là
+`missing`. Suite controlled transport 4/4 dùng cùng adapter xác nhận zero khác
+empty, sample timestamp cũ 121 giây thành `stale`, response lỗi thành
+`unavailable`, và source treo bị abort sau 8 giây. Không sửa production adapter;
+fixture transport không phải live HTTP/K3s, không gọi AI endpoint/model và không
+đóng checklist tổng hay runtime source-failure gate.
+
+**Pipeline report/model 2026-10-26:** Đã nối Prometheus evidence thật qua
+`TelemetryAdapters` vào production `LocalOperationsModel`. Model-stub contract
+pass healthy/missing/error/latency/recovery; prompt guard loại app/query/free
+log text, chỉ nhận summary, và evidence ID không available bị từ chối. Với
+Ollama `qwen2.5:1.5b` thật qua proxy loopback tạm: healthy pass `70057ms`,
+missing không inference pass, error pass `16965ms`, nhưng latency **fail** do
+incomplete report sau `82230ms` và validator từ chối. Không retry thành pass,
+không đóng AI06/AI07; chưa chạy authenticated API/persistence/ACL/K3s. Fixture
+và proxy đã cleanup, không lưu prompt/report/log body.
 
 - [ ] Nhận schema/labels, retention và data exposure policy từ Thực trước
   khi cấu hình collection; ghi field nào đã có, field nào còn thiếu.

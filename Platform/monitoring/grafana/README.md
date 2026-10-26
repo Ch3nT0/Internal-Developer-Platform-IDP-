@@ -64,6 +64,9 @@ For a non-cluster integration check, run
 checks request/error/latency and missing-series PromQL behavior, and removes its
 dedicated containers, network and image on exit. It uses loopback ports 18080
 and 19090 and must not be reported as live K3s acceptance.
+The script also runs the focused backend integration test so the real
+`TelemetryAdapters.collect` implementation, rather than only hand-issued
+PromQL, must classify available HTTP metrics and missing resource metrics.
 
 For accelerated incident-signal checks, run
 `sh monitoring/prometheus/tests/run-seeded-incidents-fixture.sh`. Its separate
@@ -72,3 +75,11 @@ baseline/error/latency/recovery PromQL over six-second windows. It never adds
 fault routes to the production template. The test also checks missing-series
 behavior and only simulates the `>120s` freshness comparison with a future
 evaluation timestamp; it does not claim a real stale target or AI analysis.
+
+Both fixture scripts also exercise the production telemetry-to-report classes
+with a deterministic schema-valid model transport. To additionally evaluate
+the configured local Ollama model through a temporary loopback proxy, use
+`AI_OPS_RUN_OLLAMA=1 sh <fixture-script>`. This requires the existing
+`doan-idp_platform` network and Ollama service. A model timeout, incomplete
+response or invalid evidence is a failed evaluation; the script does not turn
+it into a pass. The proxy is removed by the same cleanup trap.

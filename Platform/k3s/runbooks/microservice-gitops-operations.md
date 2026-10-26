@@ -256,12 +256,25 @@ restore the full server volume and any PVC data as one recovery point, start
 K3s, rerun the idempotent Argo bootstrap, restore/reprovision repository access,
 then compare Applications, revisions, images and health with the inventory.
 Test restore in an isolated environment before calling a backup usable. The
-current project documents this procedure; it has not recorded a disaster
-restore exercise. **Procedure only:** stopping K3s, copying/restoring its named
-volumes, reprovisioning credentials, deleting Applications/namespaces, and full
-uninstall were deliberately not run during this audit. Exact backup transport,
-encryption, retention location, and restore-host paths are site-specific and
-must be supplied in the maintenance change; do not improvise a live volume copy.
+server-volume mechanics have an isolated fixture drill, described below; this
+does not make the production backup usable or prove PVC, Argo repository access
+or credential recovery. **Procedure only for production:** stopping live K3s,
+copying/restoring its named volumes, reprovisioning credentials, deleting
+Applications/namespaces, and full uninstall were deliberately not run during
+this audit. Exact backup transport, encryption, retention location, and
+restore-host paths are site-specific and must be supplied in the maintenance
+change; do not improvise a live volume copy.
+
+The reproducible isolated check is
+`sh k3s/tests/k3s-volume-restore-drill.sh`. It refuses pre-existing fixture
+container/volume names, starts the pinned K3s image without host ports, seeds
+only a non-secret namespace and ConfigMap, stops the server, archives the full
+server volume read-only, restores it into a new volume, and verifies the same
+object UIDs/data after the restored node becomes Ready. It uses a fresh config
+volume, demonstrating that `/var/lib/rancher/k3s` is the datastore/token
+recovery point while `/etc/rancher/k3s` kubeconfig is regenerated. The cleanup
+trap removes only its exact disposable containers, volumes and temporary
+archive. Do not substitute this fixture for a production maintenance approval.
 
 To remove one app, first preserve its Git history/evidence, then remove the
 Argo Application through the approved ownership policy, its AppProject and
@@ -292,7 +305,9 @@ operation.
 - Newly scaffolded apps render public routes inside their GitOps paths. The
   older sample apps and their one-off Ingress resources have been removed from
   the live cluster; their historical evidence remains below.
-- The backup procedure has no recorded isolated restore drill.
+- The K3s server-volume procedure has an isolated restore drill. Production
+  downtime, encrypted retention, PVCs, Argo access and credential recovery are
+  still untested.
 
 Historical implementation and live-run evidence: [K02](../../../Plan/Manh/evidence/K02.md),
 [K03](../../../Plan/Manh/evidence/K03.md),

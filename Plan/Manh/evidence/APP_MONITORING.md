@@ -217,3 +217,77 @@ The test called Prometheus directly and did not invoke the AI Ops endpoint or
 model. Its containers and network were removed, and post-run inventory was
 empty. This evidence does not close seeded incidents on an app template in K3s,
 AI06 model evaluation, or recovery of a deployed workload.
+
+## Adapter source-state acceptance — 2026-10-25
+
+The healthy template fixture now also invokes the real
+`TelemetryAdapters.collect` implementation against its real Prometheus 3.5
+API. The focused integration test passed **1/1**: request, explicit zero-error
+and p95 evidence were `available`, while restart/CPU/memory series absent from
+the isolated source remained `missing`. In the same run, direct query checks
+returned request increase `2.568350168350168`, errors `0`, p95 `0.0235s`, and
+an empty vector for a nonexistent service. The fixture cleanup completed.
+
+A separate controlled-transport suite passed **4/4** through the same adapter:
+
+- a finite zero value plus current source timestamp is `available`, whereas an
+  empty result vector is `missing`;
+- a finite zero value whose freshness query returns a sample timestamp 121
+  seconds before the analysis end is `stale`, preserving that source timestamp;
+- an invalid 503/plain-text source response becomes `unavailable` without
+  exposing its body;
+- a source that never resolves is aborted by the adapter's real eight-second
+  `AbortSignal` budget and becomes `unavailable` (measured `8006ms`).
+
+The controlled transport is injected through the adapter's existing test seam;
+it is not a live HTTP socket or Prometheus server. An attempted local HTTP
+server fixture was discarded because the Jest sandbox denied loopback bind.
+No adapter production code changed and no bug was found. Together the two
+suites exercise real Prometheus parsing for healthy/missing resource data and
+deterministic old-sample/error/timeout transitions in the real adapter code,
+but do not constitute AI endpoint/model, ACL, K3s or live source-failure
+acceptance.
+
+## Telemetry-to-report pipeline and local model — 2026-10-26
+
+The isolated Prometheus fixtures now pass their real `TelemetryAdapters`
+evidence into the production `LocalOperationsModel` report builder. A schema-
+valid model transport fixture made the report-contract cases deterministic:
+healthy, missing, error, latency and recovery each passed. Missing evidence
+returned `model: null` without invoking the transport. Error and latency
+reports cited only the available `errors` or `latency-p95` evidence IDs,
+included uncertainty that root cause was not confirmed, retained source query/
+timestamp in operator observations, and kept app identity and PromQL out of the
+model input.
+
+Two additional report guard tests passed. An instruction-like log remained in
+operator observations but only incremented the backend-generated
+`excludedInstructionLike` count sent to the model; its free text, project name
+and source queries were absent. A response citing unavailable `cpu-usage`
+evidence was rejected as `Unsupported model evidence or invalid report`.
+These are report-contract tests with a stubbed model response, not model
+quality evaluation.
+
+The configured local `qwen2.5:1.5b` was then evaluated through the same
+production model class and real Prometheus evidence using a temporary
+loopback-only nginx proxy. Results:
+
+| Case | Expected | Actual | Result |
+| --- | --- | --- | --- |
+| Healthy | hypotheses empty; no unsupported cause | hypotheses empty; schema/evidence guards passed in `70057ms` | Pass |
+| Missing | no model inference | `model: null`, hypotheses empty in `206ms` test time | Pass |
+| Error | hypothesis cites available error evidence; root cause unconfirmed | valid hypothesis cited `errors`; uncertainty guard applied in `16965ms` | Pass |
+| Latency | hypothesis cites available latency evidence | Ollama returned an incomplete report after `82230ms`; production validator rejected it | **Fail** |
+
+The latency failure was not retried into a pass. The first error run completed
+inference but its test assertion expected different punctuation in the safe
+uncertainty fallback; that test-only assertion was corrected and the final
+error run above passed. All fixture containers/networks, including the proxy,
+were removed; post-run inventory was empty. No report body, log body,
+credential or model prompt was saved.
+
+Run the deterministic pipeline tests normally. Set `AI_OPS_RUN_OLLAMA=1` on
+either fixture script only when the existing `doan-idp_platform` Ollama service
+and model are intentionally available. This evidence does not close AI06/AI07:
+the latency case failed, fixtures are synthetic/isolated, and no authenticated
+Analyze API, report persistence/ACL or K3s workload was exercised.
