@@ -440,13 +440,13 @@ Argo credential/bootstrap hay Secret recovery. Một drill thứ ba dùng Argo C
 `v3.5.4` thật và repo fixture authenticated: Application sync `Synced Healthy`,
 repository Secret synthetic được backup mode `0600`, xóa, restore với data
 checksum giữ nguyên và hard refresh vẫn healthy trong AppProject giới hạn đúng
-repo/namespace/resource. Fixture này cũng chạy commit local đổi Pod-template
-env v1→v2, Argo rollout Pod mới, HTTP `/health`/`/version`, rồi Git revert tạo
-Pod mới về v1. Sibling/app khác giữ nguyên Deployment UID/generation/spec,
-Ready Pod UID và HTTP health/version. Image digest cố định, nên đây không chứng
-minh CI/DockerHub/image build-push/digest transition, GitHub review/deploy key
-hay credential production. Vì vậy O04 tổng, live O04.5/O04.6 và production
-disaster-recovery gate vẫn mở.
+repo/namespace/resource. Fixture này build hai OCI image có version bake-in,
+import vào containerd cô lập, commit đổi target từ digest v1 sang digest v2,
+kiểm tra runtime imageID + HTTP, rồi Git revert về digest/imageID v1. Sibling/
+app khác giữ nguyên Deployment UID/generation/image/availability, Ready Pod UID
+và HTTP health/version. Đây không chứng minh registry push/pull, GitHub Actions,
+DockerHub hay protected review/deploy key production. Vì vậy O04 tổng, live
+O04.5/O04.6 và production disaster-recovery gate vẫn mở.
 
 ## 13. Hỗ trợ AI Ops cho Thực
 
@@ -492,6 +492,16 @@ không dùng credential thật hay kết nối cluster.
 CPU/memory còn mở: kube-state-metrics không có usage, cAdvisor hiện tại thuộc
 Docker, còn scrape kubelet trực tiếp cần quyền `nodes/proxy` toàn node vượt
 ranh giới project; cần chốt collector lọc namespace và policy trước runtime.
+
+**Blocker matrix cập nhật 2026-10-26 (không recheck remote PR):**
+
+| Phạm vi | Evidence hiện có | Điều chưa được phép giả định / blocker thật |
+| --- | --- | --- |
+| App metrics | Template, provisioner, Prometheus config và fixture PromQL đạt | App live vẫn là image/manifest cũ; cần reviewed rollout trước runtime acceptance |
+| AI06 model | Một rerun local model riêng healthy/error/latency/missing đạt; schema output đã bounded | Failure latency cũ không giữ `done_reason`; chưa có reliability policy hay authenticated topology run |
+| CPU/memory | Mapping contract và Kubernetes workload snapshot có source | Chưa có collector namespace-scoped; không cấp `nodes/proxy` rộng để lách policy |
+| O04 delivery/recovery | Isolated SQLite, PVC, Argo Secret và image-digest rollback drills đạt | GitHub/DockerHub, protected review, credential store và production downtime cần credential/reviewer/change window |
+| Remote review state | Chỉ giữ trạng thái evidence đã ghi trước đó | Không suy ra PR đã review/merge khi lượt này không gọi remote API |
 
 **Kiểm tra runtime độc lập 2026-10-25:** Inventory read-only xác nhận app demo
 live vẫn dùng manifest/image cũ: namespace thiếu label `part-of`, Service không

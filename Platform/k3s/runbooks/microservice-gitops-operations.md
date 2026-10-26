@@ -305,17 +305,19 @@ Secret lifecycle and controller path without GitHub or a production key. It
 does not validate an external SSH deploy key, GitHub availability, secret-store
 recovery, production Argo state, or recovery on another host.
 
-The same drill also exercises a bounded Git rollback: a local commit changes
-only `service-a` Pod-template version from `v1` to `v2`, Argo automated sync
-observes the new commit, rolls out a new Ready Pod and returns `Synced Healthy`.
-A Git revert creates another Pod and restores HTTP `/version` to `v1`; `/health`
-stays healthy through the in-cluster ClusterIP Service. The sibling Deployment
-and a second Application's Deployment must retain their UID, generation,
-immutable image digest, version, availability and Pod UID. The second
-Application revision may advance because both track shared `main`; that is not
-a workload change. This proves controller/workload rollback and path isolation
-with one fixed image whose version is supplied by environment. It is not the
-live O04.5 CI, registry, image-build/digest transition or protected-review demo.
+The same drill also builds two OCI images from one pinned base with `v1`/`v2`
+baked into their image configuration. It imports the archives into only the
+fixture containerd and uses immutable `name@sha256` references. A local commit
+changes only `service-a` from the v1 digest to the distinct v2 digest; Argo
+automated sync rolls out a new Ready Pod whose runtime imageID and HTTP
+`/version` match v2. A Git revert creates another Pod and restores the v1
+digest/imageID and HTTP version; `/health` stays healthy through the in-cluster
+Service. The sibling and second Application retain Deployment UID/generation/
+image/availability and Pod UID. Their Application revisions may advance because
+both track shared `main`; that is not a workload change. This proves local
+build-to-containerd image-digest rollback and path isolation. It does not prove
+a registry push/pull, GitHub Actions, Docker Hub or protected review and is not
+the live O04.5 demo.
 
 To remove one app, first preserve its Git history/evidence, then remove the
 Argo Application through the approved ownership policy, its AppProject and

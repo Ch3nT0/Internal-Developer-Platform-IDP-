@@ -223,9 +223,9 @@ the same combined SHA-256. A hard refresh then returned `Synced Healthy` with
 the managed baseline versions intact.
 
 The final PASS recorded backup-file SHA-256
-`1fb853edc33c8cb2656fa10c9d8bcfc148e747caadc1f999514134833df65608`
+`a6d3c0996605196c667a1ca054e66657df8c230428b0feae7126886ad7121e10`
 and Secret-data SHA-256
-`367b75f52f48df43047d1e0fae800dd3d0f1f19633347b47b8af7a5b0948a6ca`.
+`fa2d5605f57722701b6dd62af21275645826b79aaad994d1444d3f086b51f641`.
 The exact-name cleanup removed the credential backup, local repository,
 containers, volumes and network. During development, a static dumb-HTTP server
 and then Alpine's base `git` package both failed Argo smart-HTTP negotiation;
@@ -233,20 +233,29 @@ the accepted drill uses `git-http-backend` from Alpine's `git-daemon` package,
 so PASS reflects a real authenticated Git transport rather than YAML-only
 validation.
 
-The accepted run then recorded three real local Git revisions: baseline
-`576c3c375167965255dd3906e1c8b1962e0cec58`, forward change
-`335d204a51f76dabdec325994e66e449a0324c49`, and revert
-`dc83cc11bfc92d903b47d398b4bac57d608533dc`. All three workloads used immutable
-`node@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914`;
-the forward diff changed only `apps/recovery-proof/service-a.yaml` Pod-template
-environment from `v1` to `v2`. Argo automated sync reported the forward
-revision `Synced Healthy`, created a new Ready Pod, and in-cluster HTTP returned
-`/health=healthy` and `/version=v2`. The Git revert created a new revision and
-another Ready Pod, with HTTP restored to `v1` and health still `healthy`.
+The accepted run built two OCI images from pinned base
+`node@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914`,
+with version baked into image configuration and no Pod-supplied version env.
+The resulting manifest digests were v1
+`sha256:6a7c71756ba9405b93532e476c8f2667b3d3c4b271eaf6f0d6955f48cdf9ab3a`
+and v2
+`sha256:615e00017db7ff1a746dd4a7c2b97c0f4d13b0863a97cdc3c21c838c4c7a6d5e`.
+The archives were imported into the disposable K3s containerd content store
+and given local digest-qualified image records; nothing was pushed externally.
 
-Target Pod UIDs were `1c7afc60-1941-4fd1-a8ec-f7d1d9810dad`,
-`ccdc8815-d6c1-4417-8428-6bd8defcb42f`, and
-`e33aab08-e37a-41ea-b66e-1249fa53fb36` for baseline, forward and rollback.
+Three real local Git revisions were baseline
+`6dd7ab937c24dc237024478e6f0b5336dd4ba228`, forward change
+`87b65ab8b4a4a6583a6a69e02aee704e0fe3e85a`, and revert
+`98ca0f323bfe26eeba8aa1b1c96c565bceec447e`. The forward diff changed only
+`apps/recovery-proof/service-a.yaml` from the v1 digest reference to v2. Argo
+automated sync reported `Synced Healthy`, created a new Ready Pod, and the
+runtime imageID contained the v2 digest while HTTP returned `/version=v2` and
+`/health=healthy`. The Git revert created a new revision and Ready Pod, restored
+the v1 digest in both Deployment and runtime imageID, and returned HTTP v1.
+
+Target Pod UIDs were `31118e62-8624-4f5b-8824-ba6c24612649`,
+`e820ca0f-6aa9-4a13-a31f-deac6550fbc0`, and
+`ce29bbd5-462b-4631-8a28-70d5d8a81878` for baseline, forward and rollback.
 The Deployment UID stayed stable and its generation increased. Before the
 change, after forward sync and after rollback, the sibling and second
 Application retained exactly the same Deployment UID/generation/image/env/
@@ -259,10 +268,10 @@ This proves the controller path and synthetic Kubernetes repository-Secret
 backup/reprovision lifecycle. It does not prove recovery of a real GitHub SSH
 deploy key, external Git availability/host verification, an approved secret
 store, production Argo credentials/state, disaster restore on another host, or
-live application workloads. This adds real isolated Argo HTTP workload rollback
-acceptance, but the fixed image plus environment-only version change does not
-include CI, Docker Hub, an image build/push/digest transition or protected
-review and therefore does not close live O04.5.
+live application workloads. This adds real isolated build and image-digest
+rollback acceptance, but direct containerd import does not test registry push/
+pull, GitHub Actions, Docker Hub or protected review and therefore does not
+close live O04.5.
 Those production gates and O04.5/O04.6 remain open.
 
 O04 is therefore not Done. O04.1–O04.4 are closed; O04.5, O04.6 and the O03
