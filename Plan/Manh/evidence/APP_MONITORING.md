@@ -333,3 +333,36 @@ self-signed CA, dummy token and empty target list. No live K3s RBAC, token,
 Prometheus process, app, credential or production Compose service was changed.
 This closes the source lifecycle/inode defects only; live target/series and
 post-bootstrap service-change operations remain runtime acceptance work.
+
+## Runtime rollout — 2026-10-27
+
+Owner-authorized deployment uses all four Compose files: base, AI Ops,
+Backstage Kubernetes observer, and Prometheus microservice metrics. The private
+`.env` persists this combination to avoid losing mounts on later Compose runs.
+Backstage/Keycloak database backups and previous Backstage/Prometheus image tags
+were saved privately before replacement.
+
+The metrics-reader ServiceAccount/token and private targets directory were
+provisioned on the live cluster. Promtool validated the full configuration and
+two alert rules. Prometheus was recreated with the directory bind and readiness
+returned HTTP 200; all six infrastructure targets are up. Application targets
+remain zero: the existing live app has only port 8080/Service port 80 and no
+metrics contract. No application image or protected repository was changed.
+The existing Application remains Synced Healthy and its Pod is 1/1 Ready.
+
+The observer ClusterRole now includes read-only Events via its existing
+namespaced bindings; impersonation confirms event reads allowed in the app
+namespace and Secret reads denied. This does not complete project ACL or
+application metrics acceptance.
+
+The new Backstage image was built successfully (TypeScript and bundled frontend/
+backend passed), then `docker compose up -d` reconciled the full stack. Running
+image digest is `sha256:6ac200eb1067c6d3616d1c713eab978ab4bdcf87fa9a88b27c43051d3cf3ec70`.
+Backstage became Docker-healthy. Public HTTPS `/` and readiness returned 200;
+unauthenticated `/api/kubernetes/clusters` returned 401. The deployed bundle
+contains the bounded-model-report fix, CPU metric adapter and Events reader,
+and observer config/token mounts remain present. Internal OIDC metadata and
+Ollama API return 200; Loki readiness initially returned 503 and subsequently
+returned 200. The existing application public health remains 200 and Argo
+remains Synced Healthy. Authenticated browser/report/AI acceptance was not
+rerun in this deployment check.
