@@ -48,20 +48,29 @@ process, but must not print or copy their values.
    Confirm the backend URLs and OIDC audience match the deployed public URL.
    Do not use `docker compose config`, because its output can expand secrets.
 
-   Every Backstage create or update that must retain Kubernetes status uses
-   both Compose files:
+   Keep the provisioned overrides in the private Platform `.env`. For the
+   current installation, after the observer/metrics files exist, use:
 
-   **Procedure only:** this rebuild/recreate command changes the running
-   Backstage service and was not executed during the runbook audit.
-
-   ```sh
-   docker compose -f docker-compose.yml \
-     -f k3s/compose-backstage-kubernetes.yml up -d --build backstage
+   ```dotenv
+   COMPOSE_FILE=docker-compose.yml:aiops/compose.aiops.yml:k3s/compose-backstage-kubernetes.yml:k3s/compose-prometheus-microservice-metrics.yml
    ```
 
-   A base-file-only recreate removes the Kubernetes config and observer mounts;
-   `/api/kubernetes/clusters` then returns 404. Rerun the command above and wait
-   for readiness to restore the read-only integration.
+   Validate without printing expanded credentials, then use the same resolved
+   configuration for build and recreation:
+
+   ```sh
+   docker compose config --quiet
+   docker compose up -d --build --no-deps backstage
+   ```
+
+   `scripts/deploy-thuc.sh` now uses that same configuration for validation,
+   backup, build and recreation. Do not override it with a shorter `-f` list.
+   The previous helper built with the current overrides but recreated with only
+   base + AI Ops; real config comparison showed that this dropped all three
+   observer mounts and its config argument. A base-only recreate has the same
+   effect. If the integration is lost, restore the configured overrides and
+   recreate Backstage, then check readiness and unauthenticated cluster API
+   status (401 when protected, rather than an unconfigured-route 404).
 
 3. Validate the registered template from `END/Platform/backstage`:
 

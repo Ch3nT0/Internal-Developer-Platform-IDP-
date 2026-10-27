@@ -686,3 +686,10 @@ schema pass, cấu hình mới có hiệu lực trong Catalog.
 
 Còn O03-04 và O04.6 (cần người nhận thực hiện theo
 [checklist](HANDOVER_CHECKLIST.md)); O03/O04 tổng chưa Done.
+
+## Runbook deployment consistency — 2026-10-27
+
+Sửa helper deploy dùng cùng COMPOSE_FILE/.env ở config/build/recreate, thay vì
+recreate bằng hai file làm mất Kubernetes observer. Bash syntax, quiet Compose
+validation và so sánh command/ba mounts với container đang chạy đều pass.
+Cập nhật runbook/env example; chưa tính đây là người nhận đã chạy O04.6.

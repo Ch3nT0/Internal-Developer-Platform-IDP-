@@ -309,3 +309,21 @@ The app was left at its original source version, not the rollback image.
 O04.5 is now complete. O04 overall remains Doing for O03 and independent full
 runbook execution O04.6; isolated restore proofs are still not production
 disaster-restore evidence.
+
+## Deployment-helper consistency fix — 2026-10-27
+
+Runbook review found a repeatable configuration loss in the shared
+`scripts/deploy-thuc.sh`: build used the current COMPOSE_FILE/.env, but recreate
+specified only docker-compose.yml + aiops/compose.aiops.yml. Real Docker Compose
+rendering confirmed the old recreate command omitted app-config.kubernetes.yaml
+and all three observer bind mounts; the current resolved config contained them.
+
+The helper now validates with `config --quiet` and recreates through the same
+`docker compose` resolution used by backup/build/health checks. It still replaces
+only Backstage. Bash syntax and quiet Compose validation passed. Parsed config
+comparison confirmed the resolved command and required observer mounts exactly
+match the running container, without printing expanded environment values.
+The runbook and commented env example now describe the installed four-file
+configuration. This check did not execute the deploy helper or restart services;
+the host-side script change applies on its next invocation. O04.6 still needs
+the independent recipient's actual walkthrough.
