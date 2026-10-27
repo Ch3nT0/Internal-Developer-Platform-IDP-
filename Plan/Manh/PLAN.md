@@ -493,6 +493,17 @@ CPU/memory còn mở: kube-state-metrics không có usage, cAdvisor hiện tại
 Docker, còn scrape kubelet trực tiếp cần quyền `nodes/proxy` toàn node vượt
 ranh giới project; cần chốt collector lọc namespace và policy trước runtime.
 
+**Lifecycle source 2026-10-27:** Operator bootstrap có opt-in
+`PROVISION_MICROSERVICE_METRICS=true` sau Argo Healthy/Deployment Available;
+Backstage không nhận kubeconfig hay quyền discovery. Provisioner vẫn validate
+contract và rebuild exact grants nên mỗi run thu hồi RBAC managed stale; lỗi
+monitoring chỉ cảnh báo, không biến app healthy thành bootstrap failure. Đồng
+thời file_sd đổi từ bind một file sang bind directory không-secret: probe Docker
+đã chứng minh atomic `mv` trên file bind giữ inode cũ, còn directory bind thấy
+file mới. Token/CA rotation vẫn cần recreate Prometheus. Service set thay đổi
+sau bootstrap cần trusted operator rerun vì chưa có privileged controller an
+toàn; không giao quyền global này cho app-scoped backend.
+
 **Blocker matrix cập nhật 2026-10-26 (không recheck remote PR):**
 
 | Phạm vi | Evidence hiện có | Điều chưa được phép giả định / blocker thật |

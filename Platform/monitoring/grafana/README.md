@@ -40,7 +40,16 @@ and app label. It writes file-discovery targets and grants the Prometheus
 ServiceAccount `get services/proxy` for those exact Service names in each app
 namespace. It has no discovery permission, Secret access or access in
 `argocd`; Prometheus and its token remain on the private Compose network and
-loopback host port. Rerun the provisioner after adding/removing a service, then
+loopback host port. Its non-secret file_sd targets are mounted as a directory,
+so the provisioner's atomic replacement becomes visible to the running
+Prometheus process at the next 30-second refresh. An individual file bind mount
+would retain the old inode. Token/CA rotation still requires recreating
+Prometheus. Set `PROVISION_MICROSERVICE_METRICS=true` when running the protected
+operator `bootstrap-microservice-app.sh` to provision initial targets after the
+Application is Healthy; a monitoring failure only emits a warning and does not
+turn healthy app delivery into failure. Backstage receives no kubeconfig or
+cluster-wide permission. Rerun the provisioner after later service additions/
+removals; each run rebuilds exact grants and revokes stale managed RBAC. Then
 check `up{job="microservice-app-metrics"}` and
 `http_requests_total{app="<app>",service="<service>"}`.
 

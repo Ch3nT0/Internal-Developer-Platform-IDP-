@@ -291,3 +291,45 @@ either fixture script only when the existing `doan-idp_platform` Ollama service
 and model are intentionally available. This evidence does not close AI06/AI07:
 the latency case failed, fixtures are synthetic/isolated, and no authenticated
 Analyze API, report persistence/ACL or K3s workload was exercised.
+
+## Metrics target lifecycle and atomic refresh — 2026-10-27
+
+The Scaffolder does not hold Kubernetes administrator credentials and does not
+register Prometheus targets. The protected operator
+`bootstrap-microservice-app.sh` already waits for Argo `Synced Healthy` and all
+Deployments Available, which is the first point where rendered Services exist.
+It now accepts explicit `PROVISION_MICROSERVICE_METRICS=true` and then invokes
+the existing global provisioner. This does not grant Backstage any kubeconfig,
+namespace discovery or RBAC mutation. The provisioner still independently
+checks the namespace name/label and exact Service label, annotations and named
+9090 port before writing a target or `services/proxy` resourceName.
+
+Monitoring remains optional: provisioner failure is a visible warning after a
+healthy app bootstrap, not an application delivery failure. A later service-set
+change still needs a trusted operator rerun because the repository has no
+privileged lifecycle controller and adding cluster-wide discovery to the
+app-scoped backend would cross the established boundary. Each provisioner run
+first deletes labelled managed grants, then rebuilds only accepted Services;
+the lifecycle fixture now runs twice and proves that an empty later service set
+writes `[]` and removes the prior namespace grant.
+
+Investigation found a separate real reload bug. The Compose override mounted
+the generated file_sd JSON as an individual file, while the provisioner uses a
+temporary file plus atomic `mv`. An isolated Docker probe observed `host=new`
+but `container=old`, proving that the running container retained the old bind
+inode. The override now mounts the dedicated non-secret target directory
+read-only at `/etc/prometheus/file_sd`; token and CA remain separate file mounts
+and are not exposed through that directory. A real Docker regression replaced
+the target atomically under Prometheus 3.5 running as UID 65534. Its targets API
+changed from `old.invalid:9090` to `new.invalid:9090` without recreating the
+container. Production file_sd can therefore see service additions/removals at
+its 30-second refresh without recreation. Token or CA rotation still requires
+recreating Prometheus because those credential files remain individual binds.
+
+Validation passed shell syntax, the two-phase provisioner fixture, the real
+Docker directory-mount regression, Compose override rendering, `git diff
+--check`, and Prometheus 3.5 full config/rules validation with a generated
+self-signed CA, dummy token and empty target list. No live K3s RBAC, token,
+Prometheus process, app, credential or production Compose service was changed.
+This closes the source lifecycle/inode defects only; live target/series and
+post-bootstrap service-change operations remain runtime acceptance work.

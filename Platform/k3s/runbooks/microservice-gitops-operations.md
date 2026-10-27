@@ -98,6 +98,17 @@ process, but must not print or copy their values.
    before it creates namespace, quota, AppProject, and Application. It is
    idempotent and rejects a conflicting existing resource.
 
+   For an installation that already configured the Prometheus metrics reader,
+   set `PROVISION_MICROSERVICE_METRICS=true` in the protected operator
+   environment. After Argo is Healthy and Deployments are Available, bootstrap
+   invokes the existing global provisioner. It revalidates namespace/Service
+   labels, annotations and port, creates only exact `services/proxy` grants and
+   revokes stale managed grants. Failure is reported as a warning because
+   monitoring is optional and must not invalidate healthy delivery. Do not put
+   this kubeconfig/global discovery responsibility in Backstage. Later service
+   set changes still require a trusted operator rerun of the provisioner; there
+   is no privileged event controller in this architecture.
+
    **Procedure only:** both scripts make external changes and were not rerun for
    this audit. Their shell syntax passed `sh -n`; `shellcheck` is not installed.
 
