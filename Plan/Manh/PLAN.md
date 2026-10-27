@@ -1,5 +1,8 @@
 # Kế hoạch công việc chi tiết — Mạnh
 
+**Trạng thái hiện tại 2026-10-27:** [Bàn giao và việc còn lại](REMAINING_WORK.md).
+Các mốc ngày cũ bên dưới là evidence lịch sử.
+
 Tài liệu triển khai từ [README.md](README.md) hiện tại và
 [đầu vào môi trường](../LOCAL_SETUP.md). Mạnh sở hữu **trọn template
 Microservice**: `S01-MICRO`, `S03-MICRO`, `K01–K06`, `O01-MICRO`,
@@ -243,7 +246,7 @@ service healthy. Evidence gồm Application spec/status, revisions, pods/health.
   khác giữ nguyên workload image, pod-template revision/generation và health. Với
   mọi Application cùng theo dõi shared-repo `main`, Argo source revision toàn
   cục được phép tiến lên dù path của app khác không đổi.
-- [ ] Register catalog component/owner và links app repo, shared GitOps path,
+- [x] Register catalog component/owner và links app repo, shared GitOps path,
   CI run và Argo Application; lưu timestamps/diff đã che secret.
 
 **Done khi:** code push tới deployment khỏe tự động; rollback đúng service và
@@ -253,9 +256,9 @@ không ảnh hưởng service/app khác.
 
 **Dependency:** K06.
 
-- [ ] O01.1: Kiểm tra component có đúng owner và links đến app repo,
+- [x] O01.1: Kiểm tra component có đúng owner và links đến app repo,
   path trong shared GitOps repo, CI run/workflow và ArgoCD/Kubernetes deployment.
-- [ ] O01.2: Cấu hình phần hiển thị links/status theo plugin/module hiện có;
+- [x] O01.2: Cấu hình phần hiển thị links/status theo plugin/module hiện có;
   đối chiếu URLs với resource thực từ K06, không dùng URL giả trong bản bàn giao.
 - [x] O01.3: Kiểm thử component bình thường, trạng thái chưa có dữ liệu,
   API lỗi và user không được phép xem status nhạy cảm.
@@ -420,7 +423,7 @@ và production restore acceptance.
   SHA → image digest → GitOps revision → pod image đang chạy.
 - [x] O04.4: Viết backup/restore, rollback/uninstall K3s/ArgoCD và giới hạn
   còn biết; không ghi secret values hay kubeconfig vào runbook.
-- [ ] O04.5: Demo một code change mới đi từ CI đến ArgoCD sync/healthy;
+- [x] O04.5: Demo một code change mới đi từ CI đến ArgoCD sync/healthy;
   thực hiện GitOps revert và kiểm tra rollback healthy.
 - [ ] O04.6: Nhờ người khác chạy lại hướng dẫn Microservice trên môi trường
   phù hợp, ghi chỗ vướng và sửa runbook trước bàn giao.
@@ -635,3 +638,31 @@ user A/B Catalog/Kubernetes test passed 1/1. Image CI 40464058197 succeeded;
 Argo is Synced Healthy, app health 200, metrics target up. The current app's
 O01.1/O01.2 link blocker is resolved; historical two-app descriptor acceptance
 and O03/O04 remain separate. See [O01 evidence](evidence/O01-MICRO.md).
+
+## Healthy K3s telemetry handover — 2026-10-27
+
+Normal authenticated Analyze/report APIs now pass on the live K3s app with
+request/error/p95, restart, Deployment and Events evidence. Fixed migrated
+APP_ENVIRONMENT to match registry development via shared GitOps PR 2. Creator
+report GET 200, other user 403, wrong-service Analyze 403; healthy local-model
+report completed in 19.4s without hypotheses. This closes healthy K3s handover
+only; incident/CPU-memory/two-topology and AI06/AI07 gates remain.
+[Evidence](evidence/APP_MONITORING.md).
+
+## Nghiệm thu live bổ sung — 2026-10-27
+
+O01.1/O01.2 hoàn tất với app live hiện tại. O04.5 đã có chuỗi CI/DockerHub/
+GitOps/Argo thật và rollback live qua PR 3, restore baseline qua PR 4; health
+200, metrics up, 11 Deployment khác và một container Monolithic giữ nguyên.
+Ba browser/direct-task cases pass sau rollback. Credential scan mới 0 match/
+0 lỗi nguồn. O03-04/O03-07 và O04.6 vẫn mở theo
+[REMAINING_WORK](REMAINING_WORK.md); không gọi toàn bộ phần Mạnh Done.
+
+## K06 catalog follow-through — 2026-10-27
+
+Hai PR descriptor lịch sử đã merge: k03live-1014b #8 và thuc-live-1015 #1.
+Catalog refresh có namespace/selector và đủ bốn link; CI của hai commit đều
+success. Chỉ đổi metadata, không bootstrap lại các Application đã gỡ. Kết hợp
+evidence two-app/multi-service delivery+rollback trước đó, tiêu chí cuối K06
+đã đạt; K06 Done theo các mốc evidence, không phải tuyên bố hai app cũ đang
+chạy hiện tại. [Evidence](evidence/K06.md).

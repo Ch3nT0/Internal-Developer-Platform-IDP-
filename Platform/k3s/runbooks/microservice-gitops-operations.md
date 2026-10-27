@@ -98,6 +98,12 @@ process, but must not print or copy their values.
    before it creates namespace, quota, AppProject, and Application. It is
    idempotent and rejects a conflicting existing resource.
 
+   Before telemetry acceptance, compare the application's `APP_ENVIRONMENT`
+   with its authorized project registry environment. Use the selected
+   scaffolder value; do not assume `production` for migrated applications.
+   Verify Prometheus series with app/service/environment selectors, because
+   target `up` alone does not prove Analyze can find those measurements.
+
    For an installation that already configured the Prometheus metrics reader,
    set `PROVISION_MICROSERVICE_METRICS=true` in the protected operator
    environment. After Argo is Healthy and Deployments are Available, bootstrap

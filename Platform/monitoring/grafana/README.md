@@ -53,6 +53,14 @@ removals; each run rebuilds exact grants and revokes stale managed RBAC. Then
 check `up{job="microservice-app-metrics"}` and
 `http_requests_total{app="<app>",service="<service>"}`.
 
+Before calling Analyze, also compare the emitted `environment` label with the
+authorized project registry. `APP_ENVIRONMENT` must match the registry value
+selected at scaffolding, not an assumed production default. A target can be up
+while project-scoped queries return missing data when these labels disagree.
+Check the selector with app, service **and environment**, then validate request
+and duration series after at least two scrapes. Existing series with the old
+environment can remain in the historical time window after a correction.
+
 The log panel shows new lines from Alloy startup onward; it does not backfill
 older Pod logs. Backstage's **Operations → Live workload** panel can still fetch
 a bounded recent tail directly from Kubernetes. The dashboard does not yet show

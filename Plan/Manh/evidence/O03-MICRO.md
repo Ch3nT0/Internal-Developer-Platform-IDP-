@@ -510,3 +510,57 @@ partial until an authorized disposable full task can fail and recover against
 real isolated external resources.
 
 O03-MICRO stays `Doing`; O04-MICRO is not unlocked by this partial matrix.
+
+## Live rerun and credential scan — 2026-10-27
+
+After the live rollback/restore, all three public-HTTPS browser cases passed:
+creator/unrelated Catalog/Kubernetes isolation; wrong-owner direct task rejected
+before publication; unrelated user's direct task against the creator project
+rejected before mutation. The suite completed in 72.59s with retries disabled.
+
+An exact-value in-memory scan used 20 configured secrets (including decoded
+private-key inputs and relevant reader/test credentials). Sources: 310 tracked
+files, 17 unique blobs reachable from generated app commit history, eight CI
+log files from runs 40462494335/40464058197, four runtime service logs over two
+hours, and 554 Scaffolder task-event rows. Results: zero matches and zero source
+read failures. No secret value, raw log/event body or signed log URL was written
+to evidence; the GitHub credential was not forwarded to redirected log storage.
+
+This refreshes O03.6 and the affected auth/direct-task cases after live delivery.
+It does not replace expired-PAT O03-04 or full external Secrets-checkpoint
+O03-07. Both remain partial for the exact missing inputs described above.
+
+## Reader deployment and final smoke — 2026-10-27
+
+The committed terminated-reason reader fix was built into the production
+Backstage image after saving database backups and a rollback image privately.
+TypeScript and bundled app/backend build passed. Only Backstage was recreated
+with the persisted Compose overrides; its running image is
+`sha256:5683bec11084e89d329d9bbaf740d35ede293a23f957f9adc3453639c9d806a5`.
+The deployed bundle contains the terminated-reason fallback and the service is
+Docker-healthy. Public portal/readiness/application health return 200, app
+metrics up is 1. The public-HTTPS creator/unrelated-user Catalog/Kubernetes
+smoke test passed 1/1 after deployment (29.5s test run, retries disabled).
+The complete three-case suite had passed before recreation; it is not counted
+as three post-deployment tests.
+
+## Controlled full-task attempt — 2026-10-27
+
+A creator-authenticated task `b98ff232-679d-424b-af06-0bf6d827593b` published
+private test repo `Ch3nT0/o03-recovery-1027a` (ID 1435531964) and reserved only
+its new shared GitOps path. A temporary template wait conditional on that exact
+fixture app was intended to allow archiving the disposable repo before Secrets,
+without changing shared credentials. The normal action allowlist correctly
+denied `debug:wait`, so the task failed at the wait, not Secrets; the following
+Secrets/Catalog steps were skipped. No full Secrets-retry pass is claimed.
+
+The original template bytes were restored and the fixture repo unarchived.
+No permission rule, shared token, live Deployment or Argo Application was
+changed by this attempt. The partial test repo/path remain identifiable for
+operator diagnosis; the app was not deployed and registry secrets were not
+provisioned. This is an unexpected test-setup failure, not a functional defect
+in the allowlist, and O03-07 remains open.
+
+Read-only preflight also confirmed the limited token is currently valid
+(GET /user 200), denied public-key access 403, with expiry header
+2026-11-20 02:00:20 UTC. It cannot truthfully satisfy the expired-PAT case.

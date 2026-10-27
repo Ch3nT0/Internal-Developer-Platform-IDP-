@@ -1,7 +1,8 @@
 # O04-MICRO evidence — operator runbook and demo preparation
 
-**Dates:** 2026-10-17 and 2026-10-19. **Status:** Doing; O03 and the new demo
-are open. The independent read-only operator rerun is recorded below.
+**Dates:** 2026-10-17 through 2026-10-27. **Status:** Doing. O04.5 live demo
+is now complete; O03 and independent full handover O04.6 remain open. Earlier
+entries retain their historical scope.
 
 The operator procedure is
 [microservice-gitops-operations.md](../../../Platform/k3s/runbooks/microservice-gitops-operations.md).
@@ -276,3 +277,35 @@ Those production gates and O04.5/O04.6 remain open.
 
 O04 is therefore not Done. O04.1–O04.4 are closed; O04.5, O04.6 and the O03
 dependency remain open.
+
+## O04.5 live delivery and rollback — 2026-10-27
+
+The forward live source delivery is recorded in APP_MONITORING: successful
+Actions runs 40462494335/40464058197 published Docker Hub SHA images; the scoped
+updater wrote GitOps and Argo deployed the app. The environment correction
+remained development throughout this rollback demonstration.
+
+- Rollback PR https://github.com/Ch3nT0/platform-gitops/pull/3 merged at
+  `5a5b0d789901e94c25fc0c677ceb5e840de71b1b`, selecting source
+  `a42178b665f3f5beafc2e50d7628cc9e73750725`. Fresh Ready Pod UID
+  `24cf237a-9194-4f29-9aaf-65c928beb87b` ran imageID
+  `sha256:6076e8ddc016934b98a54bda2658802386213e6773c5f77821b22986de51f27c`.
+- Restore PR https://github.com/Ch3nT0/platform-gitops/pull/4 merged at
+  `5bcad9c03c203781174b309717bfada827c76826`, restoring source
+  `ebe12f17cdbf08092a8a95a339aa87d566af8ecb`. Fresh Ready Pod UID
+  `51415128-c12e-480d-b87e-65ff2833b59a` ran imageID
+  `sha256:8d12c41ca85be6e6000cc79aeb08c2b6c3dad48f821fbab5b22b0e17a19d6e6a`.
+
+Both checkpoints verified Argo's exact revision plus Synced Healthy, completed
+rollout, public health 200, metrics target up, source-version/environment inside
+the running Pod and zero restarts. Each GitOps change touched only the API's
+image field; restore reversed that field to its baseline. Eleven unrelated
+Deployment UID/generation/spec hashes and one Monolithic container ID/image/
+start/health fingerprint matched the pre-demo snapshot. There was no second
+active microservice app during this run; the historical multi-service/multi-app
+isolation evidence remains K06 rather than being re-labelled as new.
+
+The app was left at its original source version, not the rollback image.
+O04.5 is now complete. O04 overall remains Doing for O03 and independent full
+runbook execution O04.6; isolated restore proofs are still not production
+disaster-restore evidence.

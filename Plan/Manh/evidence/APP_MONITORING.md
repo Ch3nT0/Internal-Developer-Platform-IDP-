@@ -464,3 +464,43 @@ Public health returned 200 and the other six infrastructure targets remain up.
 This closes the previously blocked normal live HTTP scrape/data path; it does
 not close CPU/memory collection, Grafana project ACL, seeded production
 incidents, independent handover, or the entire O03/O04/AI06 acceptance matrix.
+
+## Authenticated live telemetry-to-report handover — 2026-10-27
+
+Creator A signed in through public Keycloak/Backstage and called the normal
+Analyze API for `k05-rbac-1019a/api`, using the environment from the authorized
+project registry. This exposed a migration mistake: registry `development`
+versus Deployment `APP_ENVIRONMENT=production`. The initial report honestly
+returned HTTP request/error/latency as missing (model 54,371 ms); target `up`
+alone had not proved project/environment query correctness.
+
+GitOps PR https://github.com/Ch3nT0/platform-gitops/pull/2 corrected only the
+API environment to development and merged at
+`70e6630835b5907b8d79bce3950db8b610e6841c`. Argo rolled out the change and
+returned Synced Healthy, with a Ready Pod and zero restarts. The image and
+other apps were unchanged. A short post-rollout attempt returned request/error
+values but missing latency because insufficient scrape epochs covered active
+requests; this was recorded rather than counted as full telemetry success.
+
+After benign HTTP traffic spanning multiple 15-second scrapes and a final
+scrape settling interval, authenticated Analyze returned 200. Report
+`d10429fe-ca37-4cd1-a3ab-495d35e03137` used local `qwen2.5:1.5b` and completed
+in 19,366 ms. Available evidence included requests `10.04011256230309`
+(Prometheus increase/extrapolation), errors `0`, p95 `0.00475` seconds, restarts
+`0`, Deployment generation `5`, and six scoped workload Events. The model
+returned no hypotheses for this healthy observation. CPU/memory and error-log
+data remained explicitly missing; absence of errors-log samples is not a
+claim of complete log coverage. No fault, memory pressure or deployment failure
+was injected into production.
+
+Unrelated B's Analyze and A's unauthorized-service Analyze both returned 403.
+Creator saved-report GET returned 200; unrelated B's GET for the exact report
+returned 403. This used normal authenticated endpoints, with no ACL bypass.
+Browser contexts were closed; no token/password/raw log body was recorded.
+The live report is retained under normal report ACL/retention.
+
+This closes the healthy K3s authenticated telemetry/report handover check for
+Mạnh. It does not close incident diagnosis, CPU/memory collection, Grafana/Vault
+ACL, repeated model reliability, Docker topology, or AI06/AI07 in full. The
+runbook now requires registry/environment equality and enough active scrape
+epochs before interpreting rate-based latency as missing.

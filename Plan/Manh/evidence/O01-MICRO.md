@@ -1,10 +1,9 @@
 # O01-MICRO evidence — portal links and deployment status
 
-**Dates:** 2026-10-17 through 2026-10-20. **Status:** Doing. Frontend and read-only
-K3s backend connectivity, authenticated UI/error states and cross-project
-denial have been verified. O01.1/O01.2 still await independent review and merge
-of the fresh Component's protected Argo-link descriptor PR, followed by catalog
-refresh.
+**Dates:** 2026-10-17 through 2026-10-27. **Status:** Done for the current live
+app `k05-rbac-1019a`: O01.1–O01.4 have live evidence. Retired historical
+components and K06 multi-app acceptance remain separately tracked. Entries
+below describe the state on their recorded dates.
 
 ## Component metadata and links
 
