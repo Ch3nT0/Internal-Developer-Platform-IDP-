@@ -366,3 +366,71 @@ Ollama API return 200; Loki readiness initially returned 503 and subsequently
 returned 200. The existing application public health remains 200 and Argo
 remains Synced Healthy. Authenticated browser/report/AI acceptance was not
 rerun in this deployment check.
+
+## Live application instrumentation prepared — 2026-10-27
+
+An authenticated GitHub read confirmed that live app `k05-rbac-1019a/main`
+contains the pre-instrumentation Node.js service. Adding only the Service port
+would therefore leave a dead scrape target. Main requires one approving review,
+including administrators. The change was prepared without bypassing this rule.
+
+- App PR: https://github.com/Ch3nT0/k05-rbac-1019a/pull/2
+  (`425cbb2abded530b66fc0a70a40b4180166cbce8`). It ports the tested template
+  app/test/Dockerfile, passes SOURCE_SHA in image CI, and adds read-only
+  PR verification without registry credentials.
+- GitOps PR: https://github.com/Ch3nT0/platform-gitops/pull/1
+  (`73bd9c19f0c6cd22cf9ab8489b6f3db3ff5c1bae`). It changes only this API's
+  Deployment and Service: named 9090 metrics port, scrape annotations and
+  APP_NAME/SERVICE_NAME/APP_ENVIRONMENT. The existing image field is preserved.
+
+Validation: Node tests 4/4 pass, container build/test pass, manifest YAML and
+port/annotation assertions pass. A local non-public container returned health
+200 and private metrics with the app/version labels; `/metrics` on the public
+application listener returned 404. The first immediate startup probe raced
+process startup; a bounded readiness wait confirmed the subsequent pass.
+The validation container was removed.
+
+Live app metrics acceptance remains blocked on independent app PR review and
+merge plus image CI/GitOps rollout. After both PRs deploy, trusted bootstrap must
+add the matching `app.kubernetes.io/part-of=k05-rbac-1019a` label to the existing
+namespace (it predates this contract), reprovision metrics targets and recreate
+Prometheus if token/CA bind files rotate. Then verify target up, request/error/
+latency series and public app health. No protected branch, live workload image,
+public ingress, or other app was changed by PR preparation.
+
+## Isolated bad rollout and workload evidence — 2026-10-27
+
+A disposable single-node K3s fixture exercised the production
+`KubernetesWorkloadReader` against the real TLS API with a namespaced read-only
+ServiceAccount. Two OCI images were built from the same pinned Node base and
+imported only into fixture containerd: good digest
+`sha256:c8928d9a4f34b2d507e33db99209df1bc5ae2f62f59728376099fb23f76cb4ae`
+served a health endpoint, while bounded bad digest
+`sha256:1acb459995aeadeb18ac07090cdeeeb919875cfa29302b3132b5abd50c06f5f0`
+exited immediately. Each Pod was limited to 100m CPU/64 MiB; no OOM or host
+pressure was induced.
+
+At the bad checkpoint, Deployment evidence contained the bad immutable image,
+generation/observed generation and zero ready/available replicas. The selected
+Pod had restartCount 1 and a Kubernetes `CrashLoopBackOff` or terminated
+`Error` fact; filtered workload Events contained BackOff/failure evidence inside
+the ten-minute request window. A sibling service in the same namespace was
+excluded by service labels, and the reader token had no role in the unrelated
+namespace. The recovery applied the good digest, waited for Available, and the
+same reader returned one ready/available replica with a fresh Pod and zero
+restarts. The sibling and unrelated Deployment UID/generation/availability
+remained unchanged.
+
+The first run exposed a reader bug: between BackOff waits Kubernetes may report
+an empty Pod `status.reason` and place `Error` in
+`containerStatuses[].state.terminated.reason`. The reader only used waiting
+reason, and nullish fallback let an empty string mask both states. It now chooses
+the first non-empty Pod, waiting or terminated reason. A focused regression and
+both real bad/recovery checkpoints pass.
+
+This evidence records restart, image, rollout state and Kubernetes Events; it
+does not infer memory pressure or a root cause, does not call the model, and is
+not deploy-history persistence, Argo revision, AI06 or live K06 acceptance.
+The fixture container, volumes, token, CA and OCI archives were removed. No
+production workload, observer token, pending app/GitOps PR or external registry
+was read or changed.

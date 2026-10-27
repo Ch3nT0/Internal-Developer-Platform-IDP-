@@ -514,6 +514,14 @@ toàn; không giao quyền global này cho app-scoped backend.
 | O04 delivery/recovery | Isolated SQLite, PVC, Argo Secret và image-digest rollback drills đạt | GitHub/DockerHub, protected review, credential store và production downtime cần credential/reviewer/change window |
 | Remote review state | Chỉ giữ trạng thái evidence đã ghi trước đó | Không suy ra PR đã review/merge khi lượt này không gọi remote API |
 
+**Bad rollout evidence 2026-10-27:** K3s cô lập dùng bad/good image digest thật
+đã chứng minh production workload reader thu Deployment generation/image,
+restartCount và Events đúng service/time window ở CrashLoop, rồi thấy recovery
+Available với Pod mới/zero restart; sibling và namespace khác không đổi. Lỗi
+reader bỏ mất terminated reason khi `status.reason` là chuỗi rỗng đã được sửa
+và có regression. Đây không phải model diagnosis, deploy history bền vững,
+Argo revision hay live K06; không tick AI06/AI07 hoặc live incident gate.
+
 **Kiểm tra runtime độc lập 2026-10-25:** Inventory read-only xác nhận app demo
 live vẫn dùng manifest/image cũ: namespace thiếu label `part-of`, Service không
 có annotations/9090 và Deployment/endpoint chỉ có 8080. Vì vậy không provision
