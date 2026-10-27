@@ -65,8 +65,9 @@ The log panel shows new lines from Alloy startup onward; it does not backfill
 older Pod logs. Backstage's **Operations → Live workload** panel can still fetch
 a bounded recent tail directly from Kubernetes. The dashboard does not yet show
 CPU/memory usage because kubelet usage is not scraped. The app template exposes
-HTTP metrics, and the source configuration above is ready for runtime validation
-after provisioning; this document does not claim an existing target is live.
+HTTP metrics; the live k05-rbac-1019a target and authenticated healthy analysis
+were verified on 2026-10-27 (see APP_MONITORING evidence). That normal HTTP
+acceptance does not prove project-scoped Grafana access or CPU/memory usage.
 Granting `nodes/proxy` would expose node-wide kubelet data across projects, so
 it is deliberately not part of this source change. A namespace-filtering
 collector and monitoring access policy must be approved before the AI03 CPU and

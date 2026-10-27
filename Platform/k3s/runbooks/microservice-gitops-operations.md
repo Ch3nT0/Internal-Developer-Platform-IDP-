@@ -138,6 +138,30 @@ process, but must not print or copy their values.
 
 ## Retry and recovery
 
+### Template file after operator restore
+
+A private backup may be mode `0600`. When restoring the non-secret template
+YAML into the bind-mounted examples directory, preserve its runtime-readable
+mode `0644`; copying the backup's mode can leave Backstage unable to read it.
+Check as the actual service user:
+
+```sh
+stat -c '%a %n' backstage/examples/templates/microservice/template.yaml
+docker compose exec -T backstage node -e "require('fs').readFileSync('/app/examples/templates/microservice/template.yaml'); console.log('template readable')"
+```
+
+If the file content is correct but Catalog retains an old definition, inspect
+the owning file Location's processing errors for EACCES before requesting more
+permissions. Restoring the source file's correct readability lets the normal
+provider refresh it; user refresh ACL need not be relaxed. Private backups and
+credential files retain their private modes.
+
+The Microservice template currently sets zero required approvals for the
+owner-approved single-account workflow, while default-branch protection and
+administrator enforcement remain enabled. This is trusted template input, not
+a developer-supplied wizard parameter. Existing repos keep their own rules.
+
+
 Retry the failed step from the same Backstage task checkpoint. Starting a new
 task with the same name can turn an owned partial result into a collision.
 Before relying on this behavior, verify the deployed backend has

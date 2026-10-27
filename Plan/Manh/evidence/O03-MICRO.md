@@ -564,3 +564,79 @@ in the allowlist, and O03-07 remains open.
 Read-only preflight also confirmed the limited token is currently valid
 (GET /user 200), denied public-key access 403, with expiry header
 2026-11-20 02:00:20 UTC. It cannot truthfully satisfy the expired-PAT case.
+
+### Original-template retry attempt stopped before submission
+
+A second attempt targeted fresh name `o03-recovery-1027b` and kept the source
+template byte-identical to the captured original
+(`sha256:e9c49b9b180447ffc54d9e0ef60bf4c211d8b231dce1d2b688fb698960004079`).
+Authenticated GitHub preflight returned 404 for both the repository and shared
+GitOps path. The live Catalog entity nevertheless continued to contain the
+earlier experimental `debug:wait` step. Creator `k05-user-a` received HTTP 403
+from the normal Catalog refresh endpoint, as required by the current ACL, and
+the provider did not replace the stale entity during a bounded ten-minute
+read-only poll.
+
+The script therefore stopped **before task submission**. Final authenticated
+GitHub reads still returned 404 for the repository and path; no task, repo,
+GitOps reservation, secret, workflow, registry row or deployment was created.
+No ACL, database, credential, template file or backend process was changed.
+This is a precise catalog-refresh prerequisite, not Secrets checkpoint proof;
+O03-07 remains open until an authorized operator refreshes the original entity
+or its configured provider naturally processes it, after which the bounded
+archive-at-checkpoint attempt can be rerun.
+
+## Full live Secrets-step checkpoint recovery — 2026-10-27
+
+A normal creator-authenticated Scaffolder task using the original template,
+`0b351477-5ae1-455e-8392-6dfcfd854624`, published disposable private
+`Ch3nT0/o03-recovery-1027d` (immutable ID 1435685865) and reserved its shared
+GitOps path. No new template action, permission relaxation, shared credential
+change or production workload mutation was used.
+
+During reservation the fixture's main branch was temporarily renamed. The
+Secrets action provisioned its two names and CI variable but the genuine GitHub
+workflow dispatch returned 422 because main was unavailable. The task failed
+at `provision-actions-secrets`, subphase `dispatch-initial-image-build`, with
+an actionable redacted error. This is a real provider failure within the
+Secrets step, not a claim that a secret PUT returned 403. Earlier limited-token
+403 action-level evidence remains independently scoped.
+
+After the same main branch and exact source commit
+`37993eda33575e426d5ee8cdf2bf4d2797b229b9` were restored, the creator called
+the normal retry endpoint for the same task. It completed with:
+
+| Assertion | Actual |
+| --- | --- |
+| publish-app processing count | 1 |
+| reserve-gitops-path processing count | 1 |
+| provision-actions-secrets processing count | 2 |
+| register processing count | 1 |
+| Completed-step skip events | publish and reserve both explicitly skipped |
+| Repository identity/task marker | unchanged ID and original task marker |
+| GitOps ownership blob | unchanged; one owned app path |
+| Actions metadata | DOCKERHUB_USERNAME and DOCKERHUB_TOKEN present; IMAGE_CI_ENABLED true |
+| Credential matches in 61 task events | 0 |
+
+Bootstrap workflow_dispatch run 40502748312 succeeded; fixture main run
+40502391717 also succeeded. No Argo Application or Kubernetes workload was
+created for the test. Fixture source protection still required one approval,
+enforced admins and prohibited force-push/deletion after branch restoration.
+The four labelled fixture repos a/b/c/d are archived, retained as diagnostic
+audit artifacts rather than silently deleted; their GitOps paths remain.
+
+Unsuccessful setup attempts were not re-labelled as passes: debug:wait was
+correctly denied; a metadata-file restore copied mode 0600 and caused EACCES;
+archive/disabled-Actions API attempts did not induce the intended HTTP failure.
+The source template was restored to 0644, its file Location errors cleared and
+normal provider processing removed the experimental step. One never-enqueued
+preflight workflow record on fixture a has zero jobs; GitHub refuses cancel
+(409) and deletion (403). No active execution was counted or hidden.
+
+The expanded scan covered 20 configured credentials, 311 tracked files, 61
+unique generated-history blobs, 102 log files from eight successful CI runs,
+four runtime logs and 764 task events: zero matches, zero read errors. The
+current live app remains the only Argo Application, Synced Healthy.
+
+O03-07's full external checkpoint-recovery gap is now closed. O03 overall
+remains Doing for O03-04's real expired-PAT fixture and the O02 baseline.

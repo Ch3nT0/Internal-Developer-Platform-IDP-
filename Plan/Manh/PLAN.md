@@ -655,7 +655,10 @@ O01.1/O01.2 hoàn tất với app live hiện tại. O04.5 đã có chuỗi CI/D
 GitOps/Argo thật và rollback live qua PR 3, restore baseline qua PR 4; health
 200, metrics up, 11 Deployment khác và một container Monolithic giữ nguyên.
 Ba browser/direct-task cases pass sau rollback. Credential scan mới 0 match/
-0 lỗi nguồn. O03-04/O03-07 và O04.6 vẫn mở theo
+0 lỗi nguồn. Lần chạy O03-07 kế tiếp với template nguồn nguyên bản đã dừng
+trước submit vì entity Catalog còn cache `debug:wait`; creator refresh bị ACL
+từ chối 403 và provider chưa cập nhật trong 10 phút. Repo/path fixture mới vẫn
+404, không có partial resource. O03-04/O03-07 và O04.6 vẫn mở theo
 [REMAINING_WORK](REMAINING_WORK.md); không gọi toàn bộ phần Mạnh Done.
 
 ## K06 catalog follow-through — 2026-10-27
@@ -666,3 +669,20 @@ success. Chỉ đổi metadata, không bootstrap lại các Application đã g�
 evidence two-app/multi-service delivery+rollback trước đó, tiêu chí cuối K06
 đã đạt; K06 Done theo các mốc evidence, không phải tuyên bố hai app cũ đang
 chạy hiện tại. [Evidence](evidence/K06.md).
+
+## O03-07 live và template vận hành một account — 2026-10-27
+
+Đã hoàn tất full task checkpoint: task 0b351477-5ae1-455e-8392-6dfcfd854624
+fail ở Secrets/dispatch HTTP 422, khôi phục branch fixture và retry cùng task
+completed; publish/reserve chạy 1 lần, Secrets 2 lần, register 1 lần. CI
+bootstrap success, source/ownership không duplicate, event scan không lộ
+credential. Các repo nghiệm thu đã archive, không tạo workload K3s mới.
+[O03 evidence](evidence/O03-MICRO.md).
+
+Đã sửa mode template 0600 gây EACCES về 0644. Catalog hết lỗi và nhận template
+gốc. Sau nghiệm thu, template publish input được đặt approval count 0 theo
+chế độ một account, giữ branch/admin protection; installed descriptor/action
+schema pass, cấu hình mới có hiệu lực trong Catalog.
+
+Còn O03-04 và O04.6 (cần người nhận thực hiện theo
+[checklist](HANDOVER_CHECKLIST.md)); O03/O04 tổng chưa Done.
