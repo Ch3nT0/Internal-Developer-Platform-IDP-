@@ -616,3 +616,13 @@ thống nhất của dự án; không phải các file đã tồn tại.
 Chỉ checkbox có bằng chứng đã chạy được đánh dấu. Các cấu hình sample trong
 inventory là mặc định đề xuất, chưa phải xác nhận quyền registry hoặc resource
 đã được triển khai. Xem [ADR 0002](../../Platform/adr/0002-microservice-template-and-central-publishing-boundary.md).
+
+## Live metrics update — 2026-10-27
+
+Per explicit owner instruction for a single GitHub account, app required approval
+count is now zero while PR and remaining branch protections stay in place. App
+PR 2 and shared GitOps PR 1 merged; Actions 40462494335 succeeded, Argo synced
+the resulting image and the live metrics target is up. Request/error/duration
+series have the correct application, service and source-version labels.
+[Live evidence](evidence/APP_MONITORING.md). Earlier review/legacy-image blockers
+for this metrics change are resolved; other acceptance tasks remain open.

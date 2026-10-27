@@ -434,3 +434,33 @@ not deploy-history persistence, Argo revision, AI06 or live K06 acceptance.
 The fixture container, volumes, token, CA and OCI archives were removed. No
 production workload, observer token, pending app/GitOps PR or external registry
 was read or changed.
+
+## Single-account review policy and live metrics acceptance — 2026-10-27
+
+The owner explicitly authorized relaxing required approval for the single-account
+workflow. On `Ch3nT0/k05-rbac-1019a/main`, the required approval count changed
+from 1 to 0. PR submission, administrator enforcement, existing status-check
+configuration, and prohibitions on force-push/deletion were preserved and
+compared against a private backup. Other repository rules were not changed.
+
+App PR 2 passed its `verify` check and merged at
+`a42178b665f3f5beafc2e50d7628cc9e73750725`; GitOps PR 1 merged at
+`fbb9e160871ee1fda0c74a18cc4e1d493db6d54d`. Actions run
+https://github.com/Ch3nT0/k05-rbac-1019a/actions/runs/40462494335
+completed successfully, publishing the per-source-SHA image and calling the
+scoped updater. GitOps commit `04403916dfea86a4ec66f95fdbb4344cfce18689`
+selected that image, and Argo automatically reconciled it as Synced Healthy.
+The new ready Pod reports runtime image digest
+`sha256:6076e8ddc016934b98a54bda2658802386213e6773c5f77821b22986de51f27c`.
+
+The existing namespace carries its matching part-of label. Operator metrics
+provisioning created the exact Service proxy Role/RoleBinding and generated
+the live scrape target. Prometheus was recreated to refresh token/CA bind
+mounts. `up{job="microservice-app-metrics"}` returned 1. Actual public HTTP
+traffic produced `http_requests_total{app="k05-rbac-1019a",service="api",
+status="200"}=1` and matching duration count 1, labelled version
+`a42178b665f3f5beafc2e50d7628cc9e73750725`. The explicit 500 counter is 0.
+Public health returned 200 and the other six infrastructure targets remain up.
+This closes the previously blocked normal live HTTP scrape/data path; it does
+not close CPU/memory collection, Grafana project ACL, seeded production
+incidents, independent handover, or the entire O03/O04/AI06 acceptance matrix.
