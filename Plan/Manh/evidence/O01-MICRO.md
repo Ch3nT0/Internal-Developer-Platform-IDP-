@@ -220,3 +220,30 @@ Backstage service does receive a valid configured public Argo URL, so the
 remaining stale value is confined to the protected descriptor/catalog record.
 O01.1 and O01.2 remain open pending independent approval, merge and catalog
 refresh; O01.3 and O01.4 remain complete.
+
+## Live catalog follow-through — 2026-10-27
+
+Under the owner-authorized single-account policy, live app descriptor PR 1
+merged at `ebe12f17cdbf08092a8a95a339aa87d566af8ecb`. Review of its final diff
+confirmed exactly one Argo host replacement in `catalog-info.yaml`. Catalog
+processing refreshed normally; PostgreSQL `catalog.final_entities` now contains
+the real Argo URL, correct group owner/namespace/selector, app repository,
+shared GitOps path and Actions links, with refresh errors `[]`.
+
+An authenticated Chromium check as the creator opened the live component page:
+the correct Argo anchor was present and `argocd.example.test` absent. The existing
+read-only public-HTTPS O03 user A/B test passed 1/1: creator Catalog/Kubernetes
+200/200, unrelated user Catalog 404 and workload access denied. No new task or
+repository was submitted by these checks.
+
+The descriptor merge triggered normal image CI run 40464058197, which succeeded.
+Argo reconciled GitOps revision `d477026fdbbaa7778046287961922951fc8c97b6` and
+reported Synced Healthy; rollout completed. Public application health/root are
+200, and `up{job="microservice-app-metrics"}` remains 1.
+
+This resolves O01.1/O01.2's stale-link blocker for the current live app
+`k05-rbac-1019a`. The two historical K06 descriptor PRs were not merged or
+re-created, and their removed workloads were not brought back. This check does
+not repeat K06 multi-app rollback or close the overall O03/O04 failure/handover
+matrices. Earlier independent-review requirements describe historical checks;
+the explicit single-account policy change is recorded in APP_MONITORING.

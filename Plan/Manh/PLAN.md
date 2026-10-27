@@ -626,3 +626,12 @@ the resulting image and the live metrics target is up. Request/error/duration
 series have the correct application, service and source-version labels.
 [Live evidence](evidence/APP_MONITORING.md). Earlier review/legacy-image blockers
 for this metrics change are resolved; other acceptance tasks remain open.
+
+## Current live catalog visibility — 2026-10-27
+
+Live app catalog PR 1 merged; normal catalog refresh removed the fallback Argo
+link. Creator browser check verified the actual Argo anchor, and the read-only
+user A/B Catalog/Kubernetes test passed 1/1. Image CI 40464058197 succeeded;
+Argo is Synced Healthy, app health 200, metrics target up. The current app's
+O01.1/O01.2 link blocker is resolved; historical two-app descriptor acceptance
+and O03/O04 remain separate. See [O01 evidence](evidence/O01-MICRO.md).
