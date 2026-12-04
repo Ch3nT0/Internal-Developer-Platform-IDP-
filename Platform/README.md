@@ -100,6 +100,8 @@ and login inputs are listed in [public tool endpoints](proxy/README.md#public-to
 
 ## Self-service automation
 
+Full guide (Vietnamese): [SELF_SERVICE_AUTOMATION.md](SELF_SERVICE_AUTOMATION.md).
+
 One-time setup (root on the platform host), then no per-user or per-app
 operator command is needed:
 
