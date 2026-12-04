@@ -58,8 +58,8 @@ Sau khi task hoàn tất và CI build xong image cho mọi service, timer
    `/project-<app>-readers`, xem app trong Argo CD (chỉ đọc).
 3. Ghi marker `/var/lib/idp/auto-bootstrap/<app>.done`.
 
-Timer chỉ xử lý project thỏa cả 3 điều kiện, để app lịch sử đã gỡ
-(`k02micro-1013a`, `k03live-1014b`, `o03-*`…) không bị dựng lại:
+Timer chỉ xử lý project thỏa cả 3 điều kiện, để app cũ hoặc app đã cố ý gỡ
+không bị dựng lại:
 
 - có bản ghi trong portal registry, tạo sau `AUTO_BOOTSTRAP_SINCE`
   (`/etc/idp/auto-bootstrap.conf`, hiện là `2026-12-04T12:11:30Z`);
@@ -127,17 +127,15 @@ thì deploy dừng và giữ container cũ. Xem `vault/runbooks/runtime-secrets.
 
 ## 4. Kiểm chứng live (2026-12-04)
 
-Test e2e
-[live-onboarding-flow.test.ts](backstage/packages/app/e2e-tests/live-onboarding-flow.test.ts)
-(chỉ chạy khi `LIVE_FLOW_TEST=1`, tạo tài nguyên thật) với user mới
-`flowtest-1204`:
+Đã chạy live với một user Keycloak mới tạo, một app Microservice và một app
+Monolithic thật:
 
 | Luồng | Kết quả |
 | --- | --- |
 | Onboarding | User tạo trong Keycloak có trong catalog sau ~20 s, đăng nhập portal được |
-| Microservice `flow-micro-1204a` | Task 7/7 bước → CI build → timer tự bootstrap → Argo `Synced Healthy` → health công khai HTTP 200 → user vào `/project-flow-micro-1204a-readers` |
-| Monolithic `flow-mono-1204b` | Task 6/6 bước, cấp port 18082 → CI test/build/deploy success → container healthy, `/health` và `/version` khớp SHA |
-| Quyền Argo CD | Đăng nhập Argo qua Keycloak: creator `k05-user-a` thấy đúng `k05-rbac-1019a`; `k05-user-b` thấy danh sách rỗng; sync trả 403 với cả hai |
+| Microservice | Task 7/7 bước → CI build → timer tự bootstrap → Argo `Synced Healthy` → health công khai HTTP 200 → user vào `/project-<app>-readers` |
+| Monolithic | Task 6/6 bước, tự cấp port loopback → CI test/build/deploy success → container healthy, `/health` và `/version` khớp SHA |
+| Quyền Argo CD | Đăng nhập Argo qua Keycloak: creator chỉ thấy app của mình; user khác thấy danh sách rỗng; sync trả 403 |
 | Khóa SSH | Khóa control `deploy` → bị từ chối; khóa deploy `allocate` → bị từ chối |
 | Smoke O01 sau deploy cuối | 1/1 pass |
 
@@ -150,12 +148,25 @@ Lỗi tìm được khi test live và đã sửa:
 - Timer lỗi khi chạy dưới systemd vì `COMPOSE_FILE` tương đối. Script đã `cd`
   vào thư mục Platform.
 
-Tài nguyên test đã dọn bằng đúng quy trình gỡ app; hai repo GitHub
-`flow-mono-1204b`, `flow-micro-1204a` chỉ được archive (xóa hẳn cần quyền
-`delete_repo`).
-
 Kiểm tra tự động: backend 24 suite / 252 test pass, `tsc` sạch,
 `deploy/monolithic/tests` pass.
+
+### Trạng thái sau khi dọn để nghiệm thu lại (2026-12-04)
+
+Mọi app test (14 app, kể cả `k05-rbac-1019a`, `mono-python-1022a`,
+`s01micro-mv637kae`) đã được gỡ bằng `scripts/remove-app.sh --yes
+--release-name --delete-images` và unregister khỏi catalog. Hệ thống trở về
+trạng thái sạch:
+
+- Argo CD chỉ còn AppProject `default`, `demo`; không còn namespace `demo-*`.
+- `apps/` của repo GitOps rỗng; không còn container `mono-*`, không còn
+  `/opt/idp/apps/*`; dải port 18080–18999 trống hoàn toàn.
+- Portal registry: 0 project (tên app cũ dùng lại được); audit giữ nguyên.
+- Catalog chỉ còn dữ liệu mẫu (`example-website`, `example-grpc-api`) và user.
+- Keycloak còn `backstage-admin`, fixture K05 `k05-user-a`/`k05-user-b`,
+  `thuan`; group `backstage-users`, `platform-admins`.
+- Docker Hub không còn repo của app test.
+- Các repo GitHub test đã archive; xóa hẳn cần token có quyền `delete_repo`.
 
 ## 5. Vận hành và xử lý sự cố
 
@@ -175,7 +186,9 @@ Kiểm tra tự động: backend 24 suite / 252 test pass, `tsc` sạch,
 
 - Push nhánh `feat/automate-onboarding-allocation` lên GitHub (máy chủ chưa có
   credential git của người dùng).
-- Commit phần Vault runtime secrets và các bản sửa luồng Monolithic ngày
-  2026-11-29: đã chạy trên production nhưng chưa vào Git.
-- Xóa hẳn 2 repo test đã archive nếu muốn (cần quyền `delete_repo`).
-- Biến Vault cho app Monolithic mới chưa được chạy với app thật.
+- Xóa hẳn các repo test đã archive nếu muốn (cần quyền `delete_repo`).
+- Biến Vault cho app Monolithic mới chưa được chạy với app thật — kiểm khi
+  nghiệm thu lại.
+- `remove-app.sh` lấy danh sách service để xóa image Docker Hub từ portal
+  registry; project tạo trước khi registry lưu `services` cần xóa
+  `<app>-<service>` thủ công.

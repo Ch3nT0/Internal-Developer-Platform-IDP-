@@ -112,5 +112,5 @@ operator command is needed:
 | Microservice K3s bootstrap + creator Argo access | `k3s/install-auto-bootstrap.sh` | Timer `idp-auto-bootstrap` bootstraps apps created after install once every image is built, then grants the creator read-only Argo CD access |
 | Remove an app | — | `scripts/remove-app.sh <app>` (plan) / `--yes`; admin then uses **Unregister entity** |
 
-Live acceptance: `LIVE_FLOW_TEST=1 yarn test:e2e ... live-onboarding-flow`
-creates real repositories; clean up with `scripts/remove-app.sh`.
+Acceptance is done live through the portal (see the guide); clean up test
+apps with `scripts/remove-app.sh`.
