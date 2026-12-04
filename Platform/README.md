@@ -97,3 +97,18 @@ The localhost service table above remains valid for private operator access.
 
 Public Keycloak Admin, Vault, Grafana, Argo CD, Prometheus and Alertmanager URLs
 and login inputs are listed in [public tool endpoints](proxy/README.md#public-tool-endpoints).
+
+## Self-service automation
+
+One-time setup (root on the platform host), then no per-user or per-app
+operator command is needed:
+
+| Flow | Setup | What happens afterwards |
+| --- | --- | --- |
+| New developer | `python3 scripts/configure-user-onboarding.py`, recreate Backstage | Admin creates the Keycloak user (email verified); default group `backstage-users` is mirrored into a catalog User within ~1 min |
+| Monolithic host port | `MONO_IMAGE_ACCOUNT=<account> deploy/monolithic/install-host.sh`, recreate Backstage | Template step `allocate-host` reserves the next free loopback port before anything is published |
+| Microservice K3s bootstrap + creator Argo access | `k3s/install-auto-bootstrap.sh` | Timer `idp-auto-bootstrap` bootstraps apps created after install once every image is built, then grants the creator read-only Argo CD access |
+| Remove an app | — | `scripts/remove-app.sh <app>` (plan) / `--yes`; admin then uses **Unregister entity** |
+
+Live acceptance: `LIVE_FLOW_TEST=1 yarn test:e2e ... live-onboarding-flow`
+creates real repositories; clean up with `scripts/remove-app.sh`.
