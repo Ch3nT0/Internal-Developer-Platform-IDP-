@@ -17,6 +17,21 @@ approved container's state, health/version result, source SHA, image ID, image d
 image repository and observation timestamps. Install the helper and
 allocate the target before enabling the generated repository's CI gate.
 
+## Automatic allocation
+
+`install-host.sh` (run once as root) installs this helper and `allocate.sh`
+as `/opt/idp/bin/mono-allocate`, writes `/opt/idp/allocator.conf` (image
+account, port range, network, allocation limit), adds a sudoers rule that lets
+the deploy user run only the allocator, and authorizes a second Backstage-only
+key with `command="/opt/idp/bin/mono-deploy-helper --ssh-control"`. That key
+accepts only `status <service>` and `allocate <service>`; the deploy key in
+app repositories cannot allocate and the control key cannot deploy. The
+Monolithic template calls `portal:monolithic:allocate-host` before rendering
+or publishing, so a host failure stops the task before a repository exists.
+Allocation is serialized with `flock` and idempotent.
+
+## Manual allocation
+
 For each approved service, create a root-owned directory
 `/opt/idp/apps/<service>` (mode 0755 or tighter) and root-owned
 `deploy.conf` (mode 0644 or tighter). Example values:
