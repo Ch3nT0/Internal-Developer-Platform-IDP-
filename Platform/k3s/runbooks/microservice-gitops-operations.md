@@ -107,6 +107,22 @@ process, but must not print or copy their values.
    before it creates namespace, quota, AppProject, and Application. It is
    idempotent and rejects a conflicting existing resource.
 
+   Runtime variables: when External Secrets Operator is installed
+   (`k3s/bootstrap-external-secrets.sh`, once per cluster), bootstrap also
+   creates ServiceAccount `runtime-secrets-reader` and SecretStore
+   `vault-runtime` in `demo-<app>`, and whitelists only `ExternalSecret` in the
+   AppProject. Before Argo syncs, seed every service so its ExternalSecret is
+   Ready: `vault/scripts/configure-runtime-secrets.sh seed-micro <app> <service>...`.
+   Values live in Vault at `kv/apps/micro/demo-<app>/<service>`; see
+   `vault/runbooks/runtime-secrets.md` for changing them and restarting pods.
+
+   Apps generated before runtime variables existed have no
+   `runtime-secret.yaml`. To enable them, add per service in the shared GitOps
+   repository (by reviewed PR) the `runtime-secret.yaml` ExternalSecret and
+   `envFrom.secretRef {name: <app>-<service>-runtime, optional: true}` exactly
+   as `scaffolderMicroserviceGitops.ts` renders them, list the file in the
+   service `kustomization.yaml`, then rerun bootstrap and seed.
+
    Before telemetry acceptance, compare the application's `APP_ENVIRONMENT`
    with its authorized project registry environment. Use the selected
    scaffolder value; do not assume `production` for migrated applications.

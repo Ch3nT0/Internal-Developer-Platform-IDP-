@@ -37,3 +37,21 @@ Thực must confirm telemetry schema, collection, retention and project
 isolation before this is marked complete. A future reviewed app release must
 provide a reachable internal scrape target and prove fresh request/error
 samples, timestamps and source SHA correlate with Docker deployment status.
+
+## Collection handoff review — 2026-11-01
+
+The checked-in base Prometheus configuration has platform/host exporters;
+the microservice overlay adds Kubernetes workload targets. Neither declares
+a Monolithic application scrape job. The Alloy override mounts
+`monitoring/alloy/microservice-logs.alloy`, so it does not establish collection
+of Docker Monolithic application logs. These are source configuration checks,
+not a claim that every runtime target has been inspected.
+
+The next Monolithic release must first include the instrumented runtime. Then
+Thuận and Thực must agree on a private reachable metrics route and Docker log
+collection with the existing `app/service/environment/version` labels. Verify
+fresh request/error/latency samples and matching release SHA before running
+authenticated Analyze and report-access tests. Publishing port 9090 publicly,
+assuming container metrics replace HTTP metrics, or reusing Microservice
+evidence does not close this handoff. No collector or live workload was changed
+in this review; AI telemetry integration for Monolithic remains open.

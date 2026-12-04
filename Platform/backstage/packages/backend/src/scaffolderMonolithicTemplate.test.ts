@@ -36,20 +36,24 @@ describe('monolithic blueprint', () => {
       descriptor.spec.steps.map((step: { action: string }) => step.action),
     ).toEqual([
       'portal:github:repo-target',
+      'portal:monolithic:allocate-host',
       'portal:monolithic:render-app',
       'publish:github',
       'portal:github:provision-monolithic-delivery',
       'portal:catalog:register',
     ]);
-    expect(descriptor.spec.steps[2].input.sourcePath).toBe('./app');
-    expect(descriptor.spec.steps[2].input.repoUrl).toContain(
+    expect(descriptor.spec.steps[3].input.sourcePath).toBe('./app');
+    expect(descriptor.spec.steps[3].input.repoUrl).toContain(
       "steps['app-target'].output.repoUrl",
     );
-    expect(descriptor.spec.steps[1].input.runtime).toBe(
+    expect(descriptor.spec.steps[2].input.runtime).toBe(
       '${{ parameters.runtime }}',
     );
     expect(descriptor.spec.output.text[0].content).toContain(
       "steps['provision-delivery'].output.imageRepository",
+    );
+    expect(descriptor.spec.steps[1].input.repositoryName).toBe(
+      '${{ parameters.appName }}',
     );
   });
 
@@ -225,6 +229,37 @@ describe('monolithic blueprint', () => {
     ).rejects.toThrow('Unsupported Monolithic runtime');
     expect(render).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { owner: 'group:platform' },
+    { owner: 'group:default/platform\n' },
+    { system: 'system:commerce' },
+    { system: 'system:default/commerce\n' },
+    { system: 'system:default/commerce\n---\nkind: User' },
+    { system: 'system:default/commerce # injected comment' },
+  ])(
+    'rejects invalid entity refs before rendering any files',
+    async invalid => {
+      const render = jest.fn();
+      const action = createRenderMonolithicAppAction({
+        githubOwner: 'central-platform',
+        render,
+      });
+      await expect(
+        action.handler({
+          input: {
+            appName: 'orders-mono',
+            description: 'Orders application',
+            owner: 'group:default/platform',
+            system: 'system:default/commerce',
+            runtime: 'nodejs',
+            ...invalid,
+          },
+        } as never),
+      ).rejects.toThrow('fully qualified catalog entity refs');
+      expect(render).not.toHaveBeenCalled();
+    },
+  );
 
   it('cleans a failed runtime render so the same workspace can retry', async () => {
     const workspacePath = await mkdtemp(path.join(os.tmpdir(), 'mono-retry-'));

@@ -70,8 +70,10 @@ services:
       MONO_SSH_PORT: ${MONO_SSH_PORT:-}
       MONO_SSH_PRIVATE_KEY_B64: ${MONO_SSH_PRIVATE_KEY_B64:-}
       MONO_SSH_KNOWN_HOSTS_B64: ${MONO_SSH_KNOWN_HOSTS_B64:-}
+      MONO_CONTROL_SSH_PRIVATE_KEY_B64: ${MONO_CONTROL_SSH_PRIVATE_KEY_B64:-}
       AUTH_OIDC_CLIENT_ID: backstage
       AUTH_OIDC_CLIENT_SECRET: ${KEYCLOAK_BACKSTAGE_CLIENT_SECRET}
+      KEYCLOAK_CATALOG_SYNC_CLIENT_SECRET: ${KEYCLOAK_CATALOG_SYNC_CLIENT_SECRET:-}
       AUTH_OIDC_METADATA_URL: http://oidc-metadata:8080/realms/backstage/.well-known/openid-configuration
       AUTH_SESSION_SECRET: ${AUTH_SESSION_SECRET:?Run scripts/prepare-local-env.py or configure AUTH_SESSION_SECRET in .env}
     command: ["node", "packages/backend", "--config", "app-config.yaml", "--config", "app-config.compose.yaml"]
@@ -144,7 +146,11 @@ services:
       - ./vault/config/vault.hcl:/vault/config/vault.hcl:ro
     ports:
       - "${PLATFORM_BIND_ADDRESS:-127.0.0.1}:8200:8200"
-    networks: [platform]
+    networks:
+      platform:
+        # Fixed so K3s pods (which cannot use Docker DNS) reach Vault through
+        # the external-secrets/vault Service endpoint. Keep inside PLATFORM_SUBNET.
+        ipv4_address: ${VAULT_PLATFORM_IP:-172.31.0.200}
 
   prometheus:
     image: prom/prometheus:v3.5.0

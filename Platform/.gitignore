@@ -3,3 +3,7 @@ node_modules/
 .secrets/
 .backups/
 __pycache__/
+.env.bak.*
+
+# kubectl cache (may contain API responses)
+.kube/

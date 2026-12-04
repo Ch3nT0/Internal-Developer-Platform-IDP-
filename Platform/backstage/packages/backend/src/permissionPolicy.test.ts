@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import YAML from 'yaml';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { PolicyQueryUser } from '@backstage/plugin-permission-node';
 import {
@@ -32,11 +35,36 @@ describe('PortalPermissionPolicy', () => {
     expect(JSON.stringify(decision)).toContain('fetch:template');
     expect(JSON.stringify(decision)).not.toContain('fs:delete');
   });
+  it('allows every action used by the portal templates', async () => {
+    const decision = JSON.stringify(
+      await policy.handle(
+        { permission: actionExecutePermission },
+        user('user:default/backstage-admin'),
+      ),
+    );
+    const templates = [
+      '../../../examples/templates/monolithic/template.yaml',
+      '../../../examples/templates/microservice/template.yaml',
+    ];
+    for (const template of templates) {
+      const descriptor = YAML.parse(
+        readFileSync(path.resolve(__dirname, template), 'utf8'),
+      );
+      for (const step of descriptor.spec.steps as Array<{ action: string }>) {
+        expect(decision).toContain(`"${step.action}"`);
+      }
+    }
+  });
   it('allows Kubernetes reads only for a bound identity and denies its proxy', async () => {
     const registry = {
       identity: async (ref: string) =>
         ref === 'user:default/k05-user-a'
-          ? { entityRef: ref, issuer: 'issuer', subject: 'subject', isAdmin: false }
+          ? {
+              entityRef: ref,
+              issuer: 'issuer',
+              subject: 'subject',
+              isAdmin: false,
+            }
           : undefined,
     } as PortalRegistry;
     const boundPolicy = new PortalPermissionPolicy(registry);
@@ -54,8 +82,58 @@ describe('PortalPermissionPolicy', () => {
     }
     await expect(
       boundPolicy.handle(
-        { permission: { name: 'kubernetes.proxy', attributes: { action: 'read' } } as any },
+        {
+          permission: {
+            name: 'kubernetes.proxy',
+            attributes: { action: 'read' },
+          } as any,
+        },
         user('user:default/k05-user-a'),
+      ),
+    ).resolves.toEqual({ result: AuthorizeResult.DENY });
+  });
+  it('lets only admins unregister catalog locations and delete entities', async () => {
+    const registry = {
+      identity: async (ref: string) => ({
+        entityRef: ref,
+        issuer: 'issuer',
+        subject: ref,
+        isAdmin: ref === 'user:default/backstage-admin',
+      }),
+    } as unknown as PortalRegistry;
+    const boundPolicy = new PortalPermissionPolicy(registry);
+    const permissions = [
+      { name: 'catalog.location.read', attributes: { action: 'read' } },
+      { name: 'catalog.location.delete', attributes: { action: 'delete' } },
+      {
+        name: 'catalog.entity.delete',
+        attributes: { action: 'delete' },
+        type: 'resource',
+        resourceType: 'catalog-entity',
+      },
+    ] as any[];
+    for (const permission of permissions) {
+      await expect(
+        boundPolicy.handle(
+          { permission },
+          user('user:default/backstage-admin'),
+        ),
+      ).resolves.toEqual({ result: AuthorizeResult.ALLOW });
+      await expect(
+        boundPolicy.handle({ permission }, user('user:default/k05-user-a')),
+      ).resolves.toEqual({ result: AuthorizeResult.DENY });
+    }
+    await expect(
+      boundPolicy.handle(
+        {
+          permission: {
+            name: 'catalog.entity.refresh',
+            attributes: { action: 'update' },
+            type: 'resource',
+            resourceType: 'catalog-entity',
+          } as any,
+        },
+        user('user:default/backstage-admin'),
       ),
     ).resolves.toEqual({ result: AuthorizeResult.DENY });
   });
