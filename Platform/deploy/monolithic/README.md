@@ -51,7 +51,37 @@ The container binds only to loopback, drops capabilities, uses a read-only
 root filesystem, and has fixed CPU, memory and PID limits. Route external
 traffic through a separately managed proxy after checking the app allocation.
 
-The host requires Docker, bash, curl, a free allocated loopback port and the
+## Runtime variables from Vault
+
+Add to an allocation's `deploy.conf` to give the container runtime variables:
+
+```sh
+MONO_RUNTIME_SECRETS=vault
+MONO_VAULT_ADDR=http://127.0.0.1:8200   # optional, this is the default
+```
+
+On every `deploy` the helper logs in with the AppRole credentials in
+`/opt/idp/vault/mono-runtime.{role-id,secret-id}` (root-owned, group
+`mono-deploy`, mode 0640, written by `vault/scripts/configure-runtime-secrets.sh`),
+reads only `kv/apps/mono/<service>`, revokes its token and passes the values
+with `docker run --env-file` from a private temporary file that is deleted when
+the helper exits. Credentials, tokens and values never appear in process
+arguments or output. Rules:
+
+- Names `^[A-Z][A-Z0-9_]{0,63}$`, single-line string values, at most 64.
+  `PORT`, `METRICS_PORT`, `APP_VERSION`, `APP_NAME`, `SERVICE_NAME` and
+  `APP_ENVIRONMENT` are reserved. Violations fail with exit 2 before Docker runs.
+- No secret at the path (HTTP 404) deploys without variables.
+- Any other Vault failure (sealed, unreachable, denied) exits 1 and keeps the
+  existing container.
+- The container carries label `mono.runtime-env-sha`. Re-running a deploy for
+  the same release recreates the container when the variables changed, so
+  "change in Vault, re-run CI" applies new values.
+- Rollback to the previous image uses the current variables.
+- `status` never contacts Vault. Allocations without `MONO_RUNTIME_SECRETS`
+  behave exactly as before.
+
+The host requires Docker, bash, curl, jq, a free allocated loopback port and the
 approved network. For private images, configure a read-only Docker Hub login
 for the deploy identity on the host. Keep the previous local image ID available
 for rollback. The helper records no secret values and reports only release
