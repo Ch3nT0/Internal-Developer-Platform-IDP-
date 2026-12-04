@@ -1,5 +1,11 @@
 # Kế hoạch công việc chi tiết — Thuận
 
+**Đối chiếu mới nhất 2026-11-29:** xem [trạng thái và việc còn lại](REMAINING_WORK.md).
+Hai PR delivery vẫn open/blocked; Python first release healthy, chưa có second
+source release. Đã sửa thêm các luồng catalog/render, GitHub variable retry và
+Docker status/daemon error; backend 172 tests đạt. Trạng thái rollout xem
+[evidence](evidence/FLOW_REVIEW_2026-11-29.md). Các mốc ngày cũ dưới đây là lịch sử.
+
 Kế hoạch này triển khai từ [README.md](README.md), đối chiếu
 [TASKS.md](../TASKS.md) và [phân công](../PHAN_CONG_3_NGUOI.md). Thuận sở hữu
 `S01-MONO`, `S03-MONO`, `M01–M04`, `O01-MONO`, `O03-MONO`, `O04-MONO`.

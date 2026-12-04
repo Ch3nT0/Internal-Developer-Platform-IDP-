@@ -111,3 +111,32 @@ record secret values. S03 completion still requires controlled live
 failure/retry of later publish, secret and catalog phases, with resource counts
 before/after. No live credential injection was attempted on the protected
 repository.
+
+## Source recovery review — 2026-11-01
+
+The Monolithic credential preflight previously accepted only a known-hosts
+line beginning with the exact host followed by `ssh-`. A valid trusted record
+with leading whitespace, tab separators, comma-separated host aliases or an
+ECDSA key was rejected before GitHub access. It also accepted a matching
+host/key-type prefix without any key data. The parser now checks the exact
+host and port in the record's host list, a supported OpenSSH key type and
+nonempty key data. Blank/comment records do not grant a match. OpenSSH still
+validates the actual key and enforces strict host checking during deployment;
+this preflight does not establish cryptographic key validity.
+
+Regression tests cover LF/CRLF files, an earlier unrelated host, whitespace,
+host aliases, ECDSA, nondefault port, misleading hostname prefixes, comments,
+missing key data and invalid key types. A separate recovery test exhausts the
+four HTTP 422 dispatch attempts with 500/1000/2000 ms backoff, verifies the
+sanitized partial-success error, then retries the same task and confirms four
+unique secret names, three variables and successful dispatch.
+
+Focused provisioning verification: 18/18 tests passed. These are controlled
+local tests; no credential, repository, workflow, runtime or ACL was changed.
+Full live Scaffolder checkpoint recovery for later publish/secret/catalog
+failures remains open, so S03-MONO is still Doing.
+
+The final five-suite command covering central publishing, Monolithic
+provisioning/rendering, catalog registration and shared GitHub secrets passed
+78/78 tests (8.687 s). `yarn tsc --noEmit`, ESLint on the two changed TypeScript
+files and `git diff --check` also passed. The source fix has not been deployed.

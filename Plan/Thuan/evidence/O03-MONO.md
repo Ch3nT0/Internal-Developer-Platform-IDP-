@@ -56,3 +56,17 @@ Monolithic repository/task with a token scoped to that repository, or an
 isolated Backstage deployment. M04's second successful release also remains
 open. Both sample PRs were still open and branch-protection-blocked when
 checked on 2026-10-23.
+
+## Local regression follow-through — 2026-11-01
+
+The provisioning preflight now handles valid multiline trusted-host records
+with whitespace, host aliases and ECDSA keys, while rejecting another host or
+port, comments, absent key data and unsupported key types before any GitHub
+validation or credential write. The focused Monolithic provision suite passes
+18/18, including a bounded HTTP 422 dispatch failure followed by successful
+same-task recovery with no duplicate secret or variable names.
+
+This advances source validation and retry coverage only. It is not evidence
+of an expired live credential, a production Scaffolder checkpoint retry,
+cryptographic SSH key verification or a second live application release.
+O03-MONO remains Doing until its live acceptance gaps are resolved.

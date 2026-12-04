@@ -1,5 +1,12 @@
 # Monolithic Docker/SSH runbook
 
+**Rechecked 2026-11-29:** the Python second-release PR remains open and blocked;
+the host still runs the healthy first source version. Backend/helper fixes for
+provisioning, catalog validation and Docker status have been deployed; readiness
+and the public O01 smoke passed. See [current status](REMAINING_WORK.md),
+[rollout evidence](evidence/FLOW_REVIEW_2026-11-29.md) and the
+[independent handover checklist](HANDOVER_CHECKLIST.md).
+
 **Status (2026-10-22):** operator draft. Python scaffold, image publish and first healthy Docker host rollout have been verified; the second code change is in a PR awaiting review, and independent reproduction is still pending.
 
 ## Boundaries and prerequisites
