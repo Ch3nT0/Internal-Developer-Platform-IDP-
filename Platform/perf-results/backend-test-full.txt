@@ -1,0 +1,33 @@
+yarn run v1.22.22
+$ backstage-cli package test --watchAll=false
+PASS src/scaffolderMicroserviceGitops.test.ts
+PASS src/scaffolderCentralGithub.test.ts (5.182 s)
+PASS src/scaffolderTaskRecovery.integration.test.js (5.486 s)
+PASS src/scaffolderMicroserviceApp.test.ts (5.602 s)
+PASS src/permissionPolicy.test.ts
+PASS src/portalIdentity.test.ts
+PASS src/scaffolderMonolithicTemplate.test.ts (6.198 s)
+PASS src/scaffolderMonolithicSecrets.test.ts
+PASS src/scaffolderSharedGitops.test.ts
+PASS src/runtimeConfigRouter.test.ts
+PASS src/scaffolderMonolithicAllocate.test.ts
+PASS src/runtimeConfig.test.ts
+PASS src/keycloakUserProvider.test.ts
+PASS src/gitopsImageUpdater.test.ts
+PASS src/kubernetesWorkloads.test.ts
+PASS src/githubActionsReader.test.ts
+PASS src/aiOps.reportContract.test.ts
+PASS src/scaffolderGithubSecrets.test.ts
+PASS src/aiOps.telemetry.test.ts
+PASS src/monolithicStatus.test.ts
+PASS src/dockerHubPublicRepo.test.ts
+PASS src/aiOps.redaction.test.ts
+PASS src/scaffolderCatalogRegister.test.ts
+PASS src/aiOps.sourceStates.test.ts (8.607 s)
+
+Test Suites: 7 skipped, 24 passed, 24 of 31 total
+Tests:       10 skipped, 252 passed, 262 total
+Snapshots:   0 total
+Time:        9.749 s, estimated 83 s
+Ran all test suites.
+Done in 11.52s.

@@ -47,9 +47,21 @@ The directory and config must not be writable by the deploy identity. The
 helper derives container name `mono-<service>` and refuses to replace any
 container lacking its `mono.managed` label. Image repository, port, network
 and volume are selected by this platform-owned config, never by the app repo.
-The container binds only to loopback, drops capabilities, uses a read-only
-root filesystem, and has fixed CPU, memory and PID limits. Route external
-traffic through a separately managed proxy after checking the app allocation.
+The container publishes its port only on loopback, drops capabilities, uses
+a read-only root filesystem, and has fixed CPU, memory and PID limits.
+
+## Public URL
+
+Every app is public at `https://<PUBLIC_HOST>/mono/<app>/`. The Caddy proxy
+joins the `mono-apps` Docker network (declared in `docker-compose.yml`) and
+forwards `/mono/<app>/...` to `mono-<app>:8080` with the prefix stripped and
+`X-Forwarded-Prefix: /mono/<app>` set, so a new app needs no Caddy change.
+Allocations therefore use `MONO_DOCKER_NETWORK=mono-apps` (the installer
+default). `install-host.sh` moves older allocations from `bridge` to
+`mono-apps` and connects their running containers. `mono-apps` is separate
+from the `platform` network, so apps cannot reach Keycloak, Vault or Postgres.
+The Backstage template writes this URL into the component's `Open application`
+link (catalog overview).
 
 ## Runtime variables from Vault
 

@@ -10,6 +10,7 @@ trên server. Bốn bước thủ công cũ đã được tự động hóa, đ�
 | --- | --- | --- |
 | Thêm developer | Tạo user Keycloak → sửa `org.yaml` → review Git → reload Backstage | Chỉ tạo user Keycloak (tick *Email verified*); catalog User có sau ~1 phút |
 | Port cho app Monolithic | Admin SSH vào host, tự chọn port, viết `/opt/idp/apps/<app>/deploy.conf` | Bước `allocate-host` trong template tự cấp port trước khi tạo repo |
+| URL công khai cho app | Admin tự thêm route proxy cho từng app Monolithic; URL không hiện trong Backstage | Monolithic: `https://<PUBLIC_HOST>/mono/<app>/` (Caddy định tuyến động qua network `mono-apps`); Microservice: `/apps/<app>/<service>/`. Cả hai hiện ở thẻ Links trong Overview của component |
 | Đưa app Microservice lên K3s (OP-24) | Admin chạy `bootstrap-microservice-app.sh` sau build đầu tiên | Timer `idp-auto-bootstrap` tự chạy khi mọi image đã có tag SHA |
 | Quyền xem Argo CD cho người tạo app (OP-21) | Admin xuất bản ghi registry rồi chạy script | Cùng timer cấp ngay sau bootstrap |
 | Gỡ app (OP-29) | Nhiều lệnh tay; admin không gỡ được khỏi catalog | `scripts/remove-app.sh <app> --yes` + nút *Unregister entity* cho admin |

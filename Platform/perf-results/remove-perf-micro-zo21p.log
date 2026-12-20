@@ -1,0 +1,13 @@
+app=perf-micro-zo21p registry=yes gitops=1 argo=application.argoproj.io/perf-micro-zo21p mono-allocation=no container=no repo=Ch3nT0/perf-micro-zo21p archived=false
+Backup directory: /root/DoAn/END/Platform/.backups/20261205T061655Z
+→ delete Argo Application/AppProject perf-micro-zo21p and namespace demo-perf-micro-zo21p
+application.argoproj.io "perf-micro-zo21p" deleted from argocd namespace
+appproject.argoproj.io "perf-micro-zo21p" deleted from argocd namespace
+namespace "demo-perf-micro-zo21p" deleted
+→ remove apps/perf-micro-zo21p from Ch3nT0/platform-gitops
+→ delete Keycloak group project-perf-micro-zo21p-readers if present
+→ refresh microservice metrics targets (OP-25)
+→ archive GitHub repository Ch3nT0/perf-micro-zo21p
+→ delete Docker Hub repositories: ledoanmanh/perf-micro-zo21p ledoanmanh/perf-micro-zo21p-api
+→ release name perf-micro-zo21p in the portal registry (audit rows kept)
+Catalog: an admin opens component:default/perf-micro-zo21p in the portal → ⋮ → Unregister entity.
