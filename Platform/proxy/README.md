@@ -57,3 +57,12 @@ hostname. Public Prometheus and Alertmanager requests require HTTP Basic auth at
 Caddy; internal scrape/service traffic bypasses the proxy. The exporter ports,
 PostgreSQL and Kubernetes API remain private. Set a nonempty bcrypt
 `MONITORING_PASSWORD_HASH` before enabling the public profile.
+
+## Application routes
+
+| Path on `PUBLIC_HOST` | Upstream |
+| --- | --- |
+| `/apps/<app>/<service>/` | k3s Traefik (`k3s:30081`), public Microservice services |
+| `/mono/<app>/` | `mono-<app>:8080` over the `mono-apps` network, Monolithic apps (prefix stripped, `X-Forwarded-Prefix` set) |
+
+Backstage writes both URLs into each component's Links card as `Open application` / `Open <service> service`.

@@ -1,0 +1,15 @@
+PASS src/monolithicStatus.test.ts
+PASS src/gitopsImageUpdater.test.ts
+PASS src/kubernetesWorkloads.test.ts
+PASS src/aiOps.telemetry.test.ts
+PASS src/keycloakUserProvider.test.ts
+PASS src/githubActionsReader.test.ts
+PASS src/dockerHubPublicRepo.test.ts
+PASS src/aiOps.redaction.test.ts
+
+Test Suites: 7 skipped, 24 passed, 24 of 31 total
+Tests:       10 skipped, 252 passed, 262 total
+Snapshots:   0 total
+Time:        10.673 s, estimated 83 s
+Ran all test suites.
+Done in 12.52s.

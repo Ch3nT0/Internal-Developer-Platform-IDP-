@@ -245,3 +245,23 @@ Các task còn thiếu gate vẫn giữ trạng thái mở.
   S02, O02, AI01–AI07; giữ kết quả và giới hạn theo từng task như evidence Mạnh.
 - Kết quả 114 backend tests/4 browser tests là lịch sử trước khi dọn, không
   phải số test hiện còn trong source. Không đóng thêm task vì việc dọn này.
+
+## 12. Biến runtime qua Vault và tự động hóa onboarding — 2026-12-04
+
+- Đưa Vault vào dùng làm nguồn duy nhất cho biến runtime của app được tạo ra:
+  - Monolithic đọc `kv/apps/mono/<app>` qua host helper (AppRole `mono-runtime`).
+  - Microservice đọc `kv/apps/micro/demo-<app>/<service>` qua External Secrets Operator.
+- Mỗi dự án chỉ đọc được path của mình. Đã kiểm chứng trên production: đọc chéo
+  và đọc `kv/platform` đều bị 403.
+- Thêm tab **Runtime config** trong Backstage, cho chủ dự án hoặc admin xem, Reveal
+  (có audit), thêm, sửa, xóa biến và bấm Apply.
+- Bật chế độ Vault cho 3 app mono hiện có và cho app micro `k05-rbac-1019a`
+  (GitOps PR #5).
+- Sửa lỗi `ECONNREFUSED 127.0.0.1:8081` khi Backstage khởi động.
+- Gộp thêm việc của các phiên khác: tự động cấp host mono, onboarding user, gỡ app,
+  cập nhật status mono và evidence bàn giao của Thuận.
+- PR #1 đã merge vào `master` (`49d858e`). Test: backend 252 pass, app 16 pass,
+  mono 19 pass, `tsc` pass.
+- Còn mở: kiểm tra tab Runtime config trên UI, và bật cho các app micro khác.
+
+Chi tiết: [evidence biến runtime qua Vault](Manh/evidence/RUNTIME_VARIABLES_VAULT.md).

@@ -1,0 +1,8 @@
+app=perf-mono-zo21p registry=yes gitops=0 argo=no mono-allocation=yes container=9812f7928daa repo=Ch3nT0/perf-mono-zo21p archived=false
+Backup directory: /root/DoAn/END/Platform/.backups/20261205T061647Z
+→ delete Keycloak group project-perf-mono-zo21p-readers if present
+→ remove container mono-perf-mono-zo21p, its image and /opt/idp/apps/perf-mono-zo21p
+→ archive GitHub repository Ch3nT0/perf-mono-zo21p
+→ delete Docker Hub repositories: ledoanmanh/perf-mono-zo21p ledoanmanh/perf-mono-zo21p-app
+→ release name perf-mono-zo21p in the portal registry (audit rows kept)
+Catalog: an admin opens component:default/perf-mono-zo21p in the portal → ⋮ → Unregister entity.

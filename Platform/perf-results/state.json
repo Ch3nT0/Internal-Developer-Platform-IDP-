@@ -1,0 +1,84 @@
+{
+  "mono": "perf-mono-zo21p",
+  "micro": "perf-micro-zo21p",
+  "loginMs": 1253,
+  "homeMs": [
+    1437,
+    1276,
+    1199,
+    1217,
+    1359
+  ],
+  "catalogMs": [
+    1786,
+    1608,
+    1613,
+    1608,
+    2000
+  ],
+  "monoTask": {
+    "id": "da3a5805-3893-4f7f-89a0-5eb43e301196",
+    "status": "completed",
+    "clientMs": 18847,
+    "serverMs": 18137,
+    "completedAt": 1796449572302
+  },
+  "microTask": {
+    "id": "25367c87-d87b-4ba2-b95b-6ee0c491437a",
+    "status": "completed",
+    "clientMs": 15722,
+    "serverMs": 15074,
+    "completedAt": 1796449588027
+  },
+  "monoCi": {
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2026-12-05T05:46:09Z",
+    "startedAt": "2026-12-05T05:46:09Z",
+    "updatedAt": "2026-12-05T05:46:29Z",
+    "runMs": 20000,
+    "queuedToDoneMs": 20000,
+    "jobs": [
+      {
+        "name": "test",
+        "conclusion": "success",
+        "ms": 17000
+      },
+      {
+        "name": "deploy",
+        "conclusion": "skipped",
+        "ms": 0
+      },
+      {
+        "name": "build",
+        "conclusion": "skipped",
+        "ms": 0
+      }
+    ]
+  },
+  "monoHealthyAt": 1796449677882,
+  "monoContainerCreated": "2026-12-05T05:47:49.531766181Z",
+  "monoTaskToHealthyMs": 105580,
+  "runtimeMono": {
+    "service": "app",
+    "putStatus": 200,
+    "applyStatus": 200,
+    "applyBody": "{\"kind\":\"monolithic\",\"workflowUrl\":\"https://github.com/Ch3nT0/perf-mono-zo21p/actions/workflows/ci.yaml\"}",
+    "seenMs": 53766
+  },
+  "runtimeMicro": {
+    "service": "api",
+    "putStatus": 200,
+    "applyStatus": 200,
+    "applyBody": "{\"kind\":\"microservice\",\"restarted\":[\"api\"]}",
+    "seenMs": 13409
+  },
+  "ai": {
+    "status": 200,
+    "clientMs": 43562,
+    "durationMs": 42657,
+    "startedAt": 1796450410652,
+    "endedAt": 1796450454214
+  },
+  "aiUiMs": 22057
+}
